@@ -509,7 +509,7 @@
       <div id="interim" hidden></div>
     </div>
 
-    <button id="btnActivate" type="button">👆 Chạm để bắt đầu · NGHE Nhật → Việt</button>
+    <button id="btnActivate" type="button">👆 Chạm để bắt đầu · Trực tiếp hai chiều</button>
     <div class="autorow" id="autoRow" hidden>
       <span>🔄 Trực tiếp: dịch xong tự đổi chiều nghe</span>
       <span class="switch"><input type="checkbox" id="chkAutoFlip" checked aria-label="Dịch xong tự đổi chiều nghe"><span class="track"></span></span>
@@ -1265,11 +1265,12 @@ $("replyToggle").addEventListener("click", function(){
 });
 function speakOutLoud(text, lang){
   /* Đọc lại / phát câu gợi ý: ngắt câu đang đọc, đọc câu này ngay.
-     Chỉ ở Trực tiếp mới tạm nghỉ micro lúc phát (tránh máy nghe tiếng của
-     chính mình ở chiều sắp nghe); đọc xong tự nghe lại, không cần bấm. */
+     MỌI chế độ đều tạm nghỉ micro lúc phát: trên iPhone, tiếng đọc phát
+     trong lúc nhận diện đang chạy làm phiên nghe chết lặng (không chữ,
+     không lỗi, không kết thúc). Đọc xong tự nghe lại, không cần bấm. */
   primeTTS();
   stopSpeaking();
-  var pauseMic = mode === "auto" && !micPaused;
+  var pauseMic = !!mode && !micPaused;
   if(pauseMic) pauseMicForSpeech();
   return speakText(text, lang).then(function(){
     if(pauseMic) resumeMicAfterSpeech();
@@ -1476,7 +1477,7 @@ function stopSpeaking(){
 /* ============ Trạng thái & giao diện ============ */
 var mode = null;              /* null | "auto" | "listen" | "speak" */
 var autoDir = "listen";       /* chiều đang nghe trong TỰ ĐỘNG: "listen" (Nhật) | "speak" (Việt) */
-var retryMode = "listen";     /* chế độ nút chạm bắt đầu/bật lại micro sẽ khởi động */
+var retryMode = "auto";     /* chế độ nút chạm bắt đầu/bật lại micro sẽ khởi động */
 var autoFlipEnabled = true;   /* Trực tiếp: dịch xong tự đổi chiều nghe */
 var queue = [];
 var processing = false;
@@ -1735,10 +1736,17 @@ function deliverEntry(entry, res, fromAI){
     if(entry.aiNote) updateHistoryEntry(entry);
     renderReplyPanel(entry);
   }
-  var speakPromise = $("chkAutoRead").checked
+  var willRead = $("chkAutoRead").checked;
+  /* NGHE/NÓI cũng phải nghỉ micro trước khi đọc (lỗi iOS ở trên), nhưng chỉ
+     nghỉ đúng lúc đọc để không mất câu nói trong lúc chờ dịch. Trực tiếp
+     đã nghỉ từ lúc chốt câu (autoTurn) nên không nghỉ hai lần. */
+  var pausedForRead = willRead && !!mode && !micPaused && !entry.autoTurn;
+  if(pausedForRead) pauseMicForSpeech();
+  var speakPromise = willRead
     ? speakText(res.text, meta.speakLang)
     : Promise.resolve();
   speakPromise.then(function(){
+    if(pausedForRead) resumeMicAfterSpeech();
     finishAutoTurn(entry);
     updateListeningStatus();
   });
@@ -1759,6 +1767,7 @@ function finishAutoTurn(entry){
   entry.autoTurn = false;
   if(mode !== "auto"){ micPaused = false; return; }
   if(autoFlipEnabled) autoDir = entry.dir === "listen" ? "speak" : "listen";
+  autoDirSince = Date.now(); lastResultAt = Date.now();
   updateLiveLabels();
   setLiveInterim("");
   resumeMicAfterSpeech();
@@ -1781,6 +1790,11 @@ var recSessionId = 0;       /* tăng mỗi phiên: sự kiện phiên cũ bị b
 var recRestartTimer = null;
 var recStoppingUntil = 0;   /* chờ phiên cũ nhả micro trước khi start phiên mới */
 var recStartedAt = 0, recGotResult = false, rapidEndCount = 0;
+var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var recLastEventAt = 0, recSoundAt = 0, primePendingUntil = 0;
+var autoProbeTimer = null, autoSoundTimer = null;
+var autoDirSince = 0, lastResultAt = 0;
 var pendingRestartDelay = null;
 var wantListening = false;  /* người dùng đang ở một tab nghe */
 var micPaused = false;      /* chỉ Trực tiếp/đọc gợi ý: nghỉ lúc phát tiếng */
@@ -1969,6 +1983,44 @@ function commitInterimPlain(){
   interimText = "";
 }
 
+/* ---- Tự nhận diện ngôn ngữ ở Trực tiếp ----
+   Nhận diện của trình duyệt chỉ nghe được MỘT ngôn ngữ mỗi phiên, không có
+   chế độ tự nhận diện thật. Cách bù: im lặng ~7 giây thì tự đổi chiều thử
+   ngôn ngữ kia; có tiếng nói mà 2,4 giây không ra chữ (đang nghe sai ngôn
+   ngữ) thì đổi chiều ngay giữa câu để bắt phần còn lại. Có chữ là khóa
+   chiều đó cho tới khi chốt câu. */
+function clearAutoProbe(){
+  if(autoProbeTimer){ clearTimeout(autoProbeTimer); autoProbeTimer = null; }
+  if(autoSoundTimer){ clearTimeout(autoSoundTimer); autoSoundTimer = null; }
+}
+function flipAutoDir(reason){
+  if(mode !== "auto" || micPaused || !wantListening) return;
+  clearAutoProbe();
+  interimText = "";
+  autoDir = autoDir === "listen" ? "speak" : "listen";
+  autoDirSince = Date.now();
+  updateLiveLabels();
+  setLiveInterim("");
+  setStatus("🔎 Đang tự nhận diện — thử nghe " +
+    (autoDir === "listen" ? "tiếng Nhật…" : "tiếng Việt…"), "listening");
+  stopRecognition(true);
+  scheduleRestart(320);
+}
+function armAutoProbe(session){
+  clearAutoProbe();
+  if(mode !== "auto") return;
+  autoProbeTimer = setTimeout(function(){
+    if(session === recSessionId && !recGotResult) flipAutoDir("silence");
+  }, 7000);
+}
+function armAutoSoundProbe(session){
+  if(mode !== "auto" || recGotResult || autoSoundTimer) return;
+  autoSoundTimer = setTimeout(function(){
+    autoSoundTimer = null;
+    if(session === recSessionId && !recGotResult) flipAutoDir("sound-no-text");
+  }, 2400);
+}
+
 /* ---- Vòng đời phiên nghe ---- */
 function scheduleRestart(delay){
   if(recRestartTimer || !wantListening || !mode || micPaused) return;
@@ -1982,6 +2034,8 @@ function scheduleRestart(delay){
 }
 function startRecognition(){
   if(!mode || !wantListening || micPaused || recRunning || !SR) return;
+  var waitPrime = primePendingUntil - Date.now();
+  if(waitPrime > 0){ scheduleRestart(waitPrime + 30); return; }
   var waitStop = recStoppingUntil - Date.now();
   if(waitStop > 0){ scheduleRestart(waitStop + 30); return; }
   if(recRestartTimer){ clearTimeout(recRestartTimer); recRestartTimer = null; }
@@ -1991,21 +2045,39 @@ function startRecognition(){
   recognition = rec;
   rec.lang = dir === "listen" ? "ja-JP" : "vi-VN";
   rec.interimResults = true;
-  rec.continuous = true;
+  /* iPhone: continuous=true hay làm phiên nghe treo/chết lặng; nghe từng
+     câu rồi tự bật lại ở onend ổn định hơn hẳn. Máy tính giữ continuous. */
+  rec.continuous = !IS_IOS;
   rec.maxAlternatives = 1;
   rec.onstart = function(){
     if(session !== recSessionId) return;
+    recLastEventAt = Date.now();
     pulseMicSignal(0.45);
     updateListeningStatus();
+    armAutoProbe(session);
   };
-  rec.onaudiostart = function(){ if(session === recSessionId) pulseMicSignal(0.5); };
-  rec.onsoundstart = function(){ if(session === recSessionId) pulseMicSignal(0.82); };
-  rec.onspeechstart = function(){ if(session === recSessionId) pulseMicSignal(0.92); };
+  rec.onaudiostart = function(){
+    if(session !== recSessionId) return;
+    recLastEventAt = Date.now(); pulseMicSignal(0.5);
+  };
+  rec.onsoundstart = function(){
+    if(session !== recSessionId) return;
+    recLastEventAt = Date.now(); recSoundAt = Date.now();
+    pulseMicSignal(0.82); armAutoSoundProbe(session);
+  };
+  rec.onspeechstart = function(){
+    if(session !== recSessionId) return;
+    recLastEventAt = Date.now(); recSoundAt = Date.now();
+    pulseMicSignal(0.92); armAutoSoundProbe(session);
+  };
   rec.onsoundend = function(){ if(session === recSessionId) decayMicSignal(); };
   rec.onspeechend = function(){ if(session === recSessionId) decayMicSignal(); };
   rec.onresult = function(ev){
     if(session !== recSessionId || !mode || micPaused) return;
     recGotResult = true;
+    recLastEventAt = Date.now();
+    lastResultAt = Date.now();
+    clearAutoProbe(); /* ra chữ rồi: khóa chiều này, không đổi nữa */
     rapidEndCount = 0;
     pulseMicSignal(0.95);
     var interimParts = [];
@@ -2041,16 +2113,19 @@ function startRecognition(){
   };
   rec.onend = function(){
     if(session !== recSessionId) return;
+    clearAutoProbe();
     recRunning = false;
     if(recognition === rec) recognition = null;
     decayMicSignal();
     if(!wantListening || !mode || micPaused) return;
-    var delay = pendingRestartDelay != null ? pendingRestartDelay : 120;
+    var delay = pendingRestartDelay != null ? pendingRestartDelay : (IS_IOS ? 300 : 120);
     pendingRestartDelay = null;
     scheduleRestart(delay);
   };
   recRunning = true;
   recStartedAt = Date.now();
+  recLastEventAt = Date.now();
+  recSoundAt = 0;
   recGotResult = false;
   try{
     rec.start();
@@ -2060,7 +2135,8 @@ function startRecognition(){
     scheduleRestart(350);
   }
 }
-function stopRecognition(){
+function stopRecognition(abortNow){
+  clearAutoProbe();
   recSessionId++; /* bỏ qua mọi sự kiện của phiên cũ */
   if(recRestartTimer){ clearTimeout(recRestartTimer); recRestartTimer = null; }
   if(recognition && recRunning){
@@ -2076,7 +2152,8 @@ function stopRecognition(){
       recStoppingUntil = 0;
       if(wantListening && mode && !micPaused) startRecognition();
     };
-    try{ rec.stop(); }catch(e){ recStoppingUntil = 0; }
+    try{ if(abortNow && rec.abort) rec.abort(); else rec.stop(); }
+    catch(e){ recStoppingUntil = 0; }
   } else {
     recognition = null;
     recRunning = false;
@@ -2087,14 +2164,17 @@ function pauseMicForSpeech(){
   micPaused = true;
   clearSilenceTimer();
   interimText = "";
-  stopRecognition();
+  stopRecognition(true); /* abort hẳn trước tiếng đọc: iPhone mới nhả micro sạch */
   setMicLabel("paused", "🔊 Đang phát tiếng — xong là tự nghe tiếp");
   setStatus("🔊 Đang dịch và phát tiếng — xong là tự nghe tiếp, không cần bấm.", "working");
 }
 function resumeMicAfterSpeech(){
+  if(ttsBusy()){ setTimeout(resumeMicAfterSpeech, 400); return; }
   micPaused = false;
   if(mode && wantListening){
-    startRecognition(); /* bật nghe lại ngay, không chờ chạm */
+    /* Chờ ~350ms cho iPhone chuyển phiên âm thanh đọc -> nghe; bật ngay
+       lập tức là phiên mới dễ chết lặng không ra chữ. */
+    scheduleRestart(IS_IOS ? 350 : 80);
     updateListeningStatus();
   }
 }
@@ -2106,6 +2186,26 @@ setInterval(function(){
   }
   if(mode && wantListening && !micPaused && !recRunning && !recRestartTimer)
     startRecognition();
+  /* Tự nhận diện: tính theo thời gian ở một chiều, không theo phiên nghe
+     (phiên iPhone tự ngắt/bật lại liên tục nên hẹn giờ theo phiên không tới hạn). */
+  if(mode === "auto" && wantListening && !micPaused && !interimText){
+    var nowA = Date.now();
+    if(recSoundAt && !recGotResult && nowA - recSoundAt > 2800)
+      flipAutoDir("sound-no-text");
+    else if(autoDirSince && nowA - autoDirSince > 7000 && nowA - lastResultAt > 7000)
+      flipAutoDir("silence");
+  }
+  /* Phiên treo kiểu iOS: đang chạy mà lâu không có sự kiện nào (không chữ,
+     không lỗi, không kết thúc) thì hủy và bật phiên mới, không chờ vô hạn. */
+  if(IS_IOS && mode && wantListening && !micPaused && recRunning){
+    var nowW = Date.now();
+    var noStart = nowW - recStartedAt > 4500 && recLastEventAt <= recStartedAt;
+    var hung = nowW - recStartedAt > 14000 && nowW - recLastEventAt > 10000 && !interimText;
+    if(noStart || hung){
+      stopRecognition(true);
+      scheduleRestart(400);
+    }
+  }
 }, 1000);
 
 function showActivate(retry, label){
@@ -2148,7 +2248,11 @@ function updateModeButtons(){
    Đổi chiều: chốt nốt câu dở, dừng phiên cũ, start phiên mới ngay.
    Hàng đợi dịch/đọc và hội thoại không bị hủy khi chuyển tab. */
 function startMode(m){
+  var wasPrimed = ttsPrimed;
   primeTTS();
+  /* Lần chạm đầu: tiếng mồi loa và micro tranh phiên âm thanh trên iPhone,
+     chờ tiếng mồi xong mới bật nghe. */
+  if(!wasPrimed && ttsPrimed) primePendingUntil = Date.now() + 700;
   if(!SR){
     setStatus("⚠️ Trình duyệt này không hỗ trợ nhận diện giọng nói. Trên iPhone hãy mở bằng Safari mới nhất; tạm thời dùng phần gõ chữ và Camera để dịch + đọc.", "error");
     return;
@@ -2157,7 +2261,11 @@ function startMode(m){
   if(currentView !== "main") showView("main");
   var act = $("btnActivate"); if(act) act.hidden = true;
   if(mode === m && wantListening){
-    if(!micPaused && !recRunning) startRecognition();
+    /* Bấm lại đúng tab đang chạy = bật lại micro phiên mới (cứu phiên treo) */
+    if(!micPaused){
+      stopRecognition(true);
+      scheduleRestart(320);
+    }
     updateModeButtons();
     updateListeningStatus();
     return;
@@ -2165,6 +2273,7 @@ function startMode(m){
   var prevDir = effDir();
   if(mode) commitInterimPlain();
   if(m === "auto" && (mode === "listen" || mode === "speak")) autoDir = mode;
+  if(m === "auto"){ autoDirSince = Date.now(); lastResultAt = Date.now(); }
   mode = m;
   wantListening = true;
   micPaused = false;
@@ -3139,8 +3248,8 @@ if(!SR){
      nút chạm bắt đầu (mặc định NGHE như bản cũ), chạm xong là nghe dịch liên
      tục, chuyển tab qua lại tự bật lại, không nút dừng. Không tự start micro
      trước chạm — phiên start không có chạm trên Safari iOS dễ chết lặng. */
-  showActivate("listen", "👆 Chạm để bắt đầu");
-  setStatus("Chạm nút bên dưới một lần để bắt đầu nghe dịch — sau đó máy nghe liên tục, chuyển tab tự bật lại.", "working");
+  showActivate("auto", "👆 Chạm để bắt đầu");
+  setStatus("Chạm nút bên dưới một lần để bắt đầu dịch tự động hai chiều — máy tự nhận diện tiếng Nhật/Việt và nghe liên tục, chuyển tab tự bật lại.", "working");
 }
 if("speechSynthesis" in window){
   loadVoices();
