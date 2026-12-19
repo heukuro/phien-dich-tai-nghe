@@ -55,14 +55,12 @@
   }
   .livehead{ display:flex; justify-content:space-between; gap:6px 12px; align-items:center; flex-wrap:wrap; }
   .livetitle{ font-size:15px; font-weight:800; }
-  #latencyInfo{ font-size:13px; color:var(--muted); font-weight:600; }
-  #latencyInfo b{ color:var(--teal); }
   .meterrow{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin:6px 0 0; }
   .meter{ flex:1 1 170px; height:14px; background:#0a0f16; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
   #micFill{
     height:100%; width:0%;
     background:linear-gradient(90deg,var(--teal),var(--green) 55%,var(--amber) 82%,var(--red));
-    border-radius:999px; transition:width .07s linear;
+    border-radius:999px; transition:none;
   }
   @media (prefers-reduced-motion: reduce){ #micFill{ transition:none; } }
   #micLabel{ font-size:13.5px; color:var(--muted); }
@@ -412,7 +410,6 @@
   .meterrow{ margin-top:8px; flex-wrap:wrap; }
   .meter{ height:12px; background:#000; border:none; flex:1 1 84px; min-width:72px; }
   #micLabel{ font-size:12px; flex:0 1 auto; }
-  #latencyInfo{ font-size:12px; }
   .swaprow{ display:flex; align-items:center; gap:0; margin:10px 0; }
   .swapline{ flex:1; height:1px; background:#000; }
   #btnSwap{
@@ -514,8 +511,8 @@
 
     <button id="btnActivate" type="button">👆 Chạm để bắt đầu · NGHE Nhật → Việt</button>
     <div class="autorow" id="autoRow" hidden>
-      <span>🔄 Tự động hai chiều</span>
-      <span class="switch"><input type="checkbox" id="chkAutoFlip" checked aria-label="Tự động đổi chiều khi im lặng"><span class="track"></span></span>
+      <span>🔄 Trực tiếp: dịch xong tự đổi chiều nghe</span>
+      <span class="switch"><input type="checkbox" id="chkAutoFlip" checked aria-label="Dịch xong tự đổi chiều nghe"><span class="track"></span></span>
     </div>
 
     <section class="langcard" aria-label="Dịch trực tiếp hai ngôn ngữ">
@@ -525,7 +522,6 @@
         <div class="meterrow">
           <div class="meter" aria-hidden="true"><div id="micFill"></div></div>
           <span id="micLabel">Mức micro: chưa bật nghe</span>
-          <span id="latencyInfo"></span>
         </div>
       </div>
       <div class="swaprow">
@@ -625,7 +621,7 @@
     </div>
   <details class="card ai-card" aria-label="AI Gemini">
     <summary>🤖 AI Gemini — dịch thông minh &amp; tóm tắt<span id="aiSummaryState"></span></summary>
-    <p class="ai-desc">Câu <b>đã chốt</b> được AI dịch hiểu ngữ cảnh đi làm và cập nhật chữ trên màn hình, kèm <b>gợi ý câu trả lời tiếng Nhật + hiragana</b> ở khung trên (bấm là phát ra loa). Tiếng đọc theo đoạn luôn là bản nhanh phát trước, AI không chặn độ trễ. <b>Ảnh chụp ở mục MÁY ẢNH</b> cũng được AI đọc chữ chính xác hơn, hiểu ngữ cảnh bảng hiệu/menu/giấy tờ. Phần <b>dịch kèm theo khi đang nghe vẫn dùng dịch miễn phí</b> nên không tăng độ trễ. Chưa dán khóa, tắt AI, hoặc AI lỗi/hết hạn mức thì app tự dịch miễn phí (ảnh thì OCR ngay trên máy) như cũ và báo rõ.</p>
+    <p class="ai-desc">Câu <b>đã chốt</b> được AI dịch hiểu ngữ cảnh đi làm và cập nhật chữ trên màn hình, kèm <b>gợi ý câu trả lời tiếng Nhật + hiragana</b> ở khung trên (bấm là phát ra loa). Bản dịch nhanh miễn phí được đọc ngay khi câu chốt, AI cập nhật chữ sau nên không chặn độ trễ. <b>Ảnh chụp ở mục MÁY ẢNH</b> cũng được AI đọc chữ chính xác hơn, hiểu ngữ cảnh bảng hiệu/menu/giấy tờ. Phần <b>nghe dịch hằng ngày vẫn dùng dịch miễn phí</b> nên không tăng độ trễ. Chưa dán khóa, tắt AI, hoặc AI lỗi/hết hạn mức thì app tự dịch miễn phí (ảnh thì OCR ngay trên máy) như cũ và báo rõ.</p>
     <div class="switchrow">
       <label class="lab" for="chkAI">Bật AI Gemini
         <span class="hint">Tắt thì không gọi AI nữa (không tốn hạn mức), chỉ dịch miễn phí.</span>
@@ -665,30 +661,12 @@
       <button class="chip" type="button" data-rate="1.1" aria-pressed="false">1,1×</button>
       <button class="chip" type="button" data-rate="1.25" aria-pressed="false">1,25× nhanh</button>
     </div>
-    <p style="font-size:13.5px;color:var(--muted);margin:8px 0 0;">Mặc định đọc ở tốc độ thường (1×) cho dễ nghe hết câu. Khi hàng đợi đọc bị dồn, máy chỉ nhích nhanh hơn tối đa khoảng 8% (không vượt 1,15× nếu bạn không tự chọn nhanh hơn) và nghỉ một nhịp ngắn giữa các câu, không đọc dồn dập.</p>
-    <div class="switchrow">
-      <label class="lab" for="chkLiveTranslate">Dịch kèm theo khi nghe
-        <span class="hint">Cả hai chiều: trong lúc nói, máy tích lũy chữ tạm, cắt thành đoạn ngắn theo ngắt hơi/dấu câu/độ dài rồi dịch từng đoạn ngay và hiện dần trên màn hình, không chờ hết câu. Phần chưa cắt hiện bản dịch tạm chạy theo.</span>
-      </label>
-      <span class="switch"><input type="checkbox" id="chkLiveTranslate" checked><span class="track"></span></span>
-    </div>
-    <div class="switchrow">
-      <label class="lab" for="chkLiveRead">Đọc luôn khi nghe
-        <span class="hint">Đọc nối tiếp từng đoạn ngắn vừa dịch xong, đúng thứ tự; đoạn sau dịch song song trong lúc đoạn trước đang đọc. Ở NÓI/Trực tiếp phát ra loa nên máy bỏ qua chữ vọng trong lúc đọc để không tự dịch tiếng của mình. Tắt thì chỉ đọc cả câu khi chốt.</span>
-      </label>
-      <span class="switch"><input type="checkbox" id="chkLiveRead" checked><span class="track"></span></span>
-    </div>
+    <p style="font-size:13.5px;color:var(--muted);margin:8px 0 0;">Mặc định đọc ở tốc độ thường (1×) cho dễ nghe hết câu.</p>
     <div class="switchrow">
       <label class="lab" for="chkAutoRead">Tự đọc bản dịch
-        <span class="hint">Công tắc chính cho tiếng đọc. Tắt nếu chỉ muốn nhìn chữ, không phát tiếng (khi đó “Đọc luôn khi nghe” cũng không phát).</span>
+        <span class="hint">Dịch xong máy tự đọc luôn, không cần bấm nút loa. Tắt nếu chỉ muốn nhìn chữ.</span>
       </label>
       <span class="switch"><input type="checkbox" id="chkAutoRead" checked><span class="track"></span></span>
-    </div>
-    <div class="switchrow">
-      <label class="lab" for="chkPause">Tạm ngừng nghe khi đang đọc
-        <span class="hint">Chỉ bật khi dùng loa ngoài (không đeo tai nghe) và đã tắt “Đọc luôn khi nghe”, để tránh máy nghe chính tiếng đọc. Đeo tai nghe thì để tắt cho nghe liên tục, không khoảng chết.</span>
-      </label>
-      <span class="switch"><input type="checkbox" id="chkPause"><span class="track"></span></span>
     </div>
     <div style="margin-top:12px;">
       <button class="mini" id="btnTestVoice" type="button">🔊 Thử giọng đọc Việt + Nhật</button>
@@ -716,14 +694,13 @@
   <details class="card">
     <summary>⚠️ Lưu ý &amp; giới hạn</summary>
     <ul>
-      <li><b>TỰ ĐỘNG hai chiều:</b> web không nghe hai ngôn ngữ cùng lúc được nên máy <b>luân phiên</b> nghe tiếng Nhật và tiếng Việt — im lặng khoảng 3 giây là tự đổi chiều. Trong tab Trực tiếp có <b>công tắc “Tự động hai chiều”</b>: tắt công tắc thì khóa nguyên chiều đang nghe, không tự đổi nữa. Vì vậy <b>câu đầu tiên khi đổi người nói đôi khi bị nghe sai chiều</b>: ngừng một nhịp rồi nói tiếp, máy sẽ bắt đúng. Nói từng câu ngắn, ngừng giữa các câu. Muốn chắc chắn một chiều, bấm <b>NGHE</b> (khóa Nhật → Việt) hoặc <b>NÓI</b> (khóa Việt → Nhật); bấm <b>Trực tiếp</b> để quay lại hai chiều. Ở Trực tiếp máy tạm ngừng nghe lúc đọc bản dịch để không tự nghe tiếng của chính mình. App nghe liên tục khi mở, <b>đóng tab để tắt hẳn</b>; bấm lại nút chế độ đang chạy để khởi động lại phiên nghe nếu thấy kẹt.</li>
-      <li><b>Dịch dần theo đoạn, giữ chữ lâu:</b> trong lúc người nói, máy tích lũy chữ và cắt thành đoạn vừa phải theo ngắt hơi/dấu câu, dịch từng đoạn (đoạn sau dịch song song trong lúc đoạn trước đang đọc) rồi đọc nối tiếp đúng thứ tự ở <b>tốc độ thường 1×</b>, nghỉ một nhịp ngắn giữa các câu, không đọc dồn dập và không tăng tốc quá mức khi bị dồn. Câu gốc + bản dịch <b>ở lại trên màn hình</b> tới khi đọc xong và đủ thời gian đọc mới cho câu sau thay vào; các câu gần nhất còn nằm trong khung <b>Hội thoại gần đây</b> ngay dưới thẻ dịch, cuộn để xem lại, câu mới không xóa câu cũ. Phần chưa cắt hiện bản dịch tạm, <b>bản tạm có thể đổi</b> khi nói tiếp. Ở NÓI/Trực tiếp tiếng đọc phát ra loa nên máy bỏ qua chữ nhận được trong lúc đọc để tránh vọng — nói chồng lúc máy đang đọc có thể bị mất một nhịp. Bản dịch nhanh luôn được đọc trước, AI chỉ cập nhật chữ + gợi ý sau nên không chặn tiếng đọc. Vẫn <b>trễ hơn tiếng gốc một nhịp</b> — đây không phải dịch đồng thời như tai nghe chuyên dụng.</li>
-      <li><b>Để nghe nhạy nhất:</b> để điện thoại gần người nói (30–50 cm), hướng micro về phía họ; nhắc họ nói từng câu ngắn, ngừng một nhịp giữa các câu. Nhìn <b>thanh mức micro</b>: có tiếng nói là thanh nhảy rõ, im lặng thì tụt về mức chờ nhỏ nhấp nhẹ, kèm chữ đang nghe dở. Trên Safari iPhone thanh nhảy theo tín hiệu nhận diện (không mở thêm luồng đo tranh micro với nhận diện, tránh mất mic); có người nói sát máy mà thanh vẫn ở “chưa bắt được tiếng” và không ra chữ là điện thoại đang quá xa, micro bị che hoặc quyền micro bị chặn.</li>
-      <li><b>Cần mạng + quyền micro:</b> nhận diện giọng nói và dịch đều chạy qua mạng. Mở app chạm nút <b>“Chạm để bắt đầu”</b> một lần (Safari chỉ cấp micro + tiếng loa từ chạm của người dùng), bấm <b>Cho phép</b> khi được hỏi — sau đó máy nghe dịch liên tục ở NGHE, chuyển tab qua lại tự bật lại, không cần bấm dừng.</li>
-      <li><b>Safari iPhone hay tự ngắt nghe</b> sau mỗi câu hoặc khi im lặng — app tự bật nghe lại liên tục (im lặng lâu thì bật lại thưa dần nhưng không bỏ cuộc, không cần chạm lại) để không mất mic, đồng thời <b>giữ màn hình sáng</b> khi đang nghe (nếu trình duyệt hỗ trợ). Chuyển qua lại Trực tiếp/NGHE/NÓI/Camera, app tự tắt camera, chờ phiên cũ nhả micro rồi bật lại micro, và giữ nguyên câu + bản dịch trước trên màn hình; nếu bị chặn hẳn (báo lỗi quyền) sẽ hiện nút chạm để bật lại micro, hoặc dùng phần <b>gõ chữ</b> trong nút •••. Thanh mức micro nhảy theo tiếng nói thật qua tín hiệu nhận diện trên Safari iPhone (không tranh thiết bị với nhận diện) để biết máy có bắt tiếng hay không.</li>
+      <li><b>Nghe liên tục, không cần bấm lại:</b> chạm bắt đầu một lần, sau đó máy tự nghe hết câu này tới câu khác. Safari tự ngắt phiên nghe sau mỗi câu hoặc lúc im lặng thì app <b>tự bật nghe lại ngay</b>. Nói từng câu ngắn, ngừng một nhịp giữa các câu. Câu đã dịch ở lại trong khung <b>Hội thoại gần đây</b>, câu mới không xóa câu cũ.</li>
+      <li><b>Trực tiếp hai chiều:</b> máy nghe một chiều, dịch và đọc xong thì <b>tự đổi sang chiều còn lại</b> để người kia trả lời (tắt công tắc trong tab Trực tiếp nếu muốn khóa một chiều). Muốn đổi chiều ngay thì bấm nút <b>⇅</b>. Muốn chắc chắn một chiều, bấm <b>NGHE</b> (Nhật → Việt) hoặc <b>NÓI</b> (Việt → Nhật). Chuyển qua lại các tab không làm mất câu đang dịch; bấm lại đúng tab đang chạy không khởi động lại micro.</li>
+      <li><b>Để nghe nhạy nhất:</b> để điện thoại gần người nói (30–50 cm), hướng micro về phía họ. Nhìn <b>thanh mức micro</b>: có tiếng nói là thanh nhảy rõ kèm chữ đang nghe dở; im lặng thì thanh ở mức chờ nhỏ. Có người nói sát máy mà thanh vẫn “chưa bắt được tiếng” và không ra chữ là điện thoại quá xa, micro bị che hoặc quyền micro bị chặn.</li>
+      <li><b>Cần mạng + quyền micro:</b> nhận diện giọng nói và dịch đều chạy qua mạng. Mở app chạm nút <b>“Chạm để bắt đầu”</b> một lần (Safari chỉ cấp micro + tiếng loa từ chạm của người dùng), bấm <b>Cho phép</b> khi được hỏi. Nếu bị chặn quyền, app hiện nút chạm để bật lại micro kèm hướng dẫn; trong lúc chờ dùng phần <b>gõ chữ</b> trong nút •••.</li>
+      <li><b>Đeo tai nghe khi NGHE</b> để nghe rõ và máy không nghe chính tiếng đọc của mình. Ở NÓI/Trực tiếp tiếng đọc phát ra loa cho người kia nghe; ở Trực tiếp máy tạm nghỉ nghe trong lúc đọc rồi tự nghe lại ngay khi đọc xong.</li>
       <li><b>Chỗ ồn, nói xa, nhiều người nói chồng</b> thì nhận diện sai nhiều. Để điện thoại gần người nói, hướng micro về phía họ.</li>
-      <li><b>Đeo tai nghe khi NGHE</b> để máy không nghe chính tiếng đọc của mình và nghe liên tục không gián đoạn. Nếu dùng loa ngoài, hãy tắt “Đọc luôn khi nghe” và bật “Tạm ngừng nghe khi đang đọc” trong cài đặt.</li>
-      <li><b>AI Gemini (tùy chọn, cần khóa của bạn):</b> dịch kèm theo khi đang nghe vẫn là bản miễn phí cho nhanh; khi câu chốt, AI dịch lại hiểu ngữ cảnh đi làm, cập nhật chữ trên màn hình và gợi ý câu trả lời tiếng Nhật kèm hiragana — bấm một câu là phát ra loa (máy tạm ngừng nghe lúc phát rồi tự nghe lại). Tiếng đọc vào tai nghe trước đó là bản miễn phí để <b>không tăng độ trễ</b>, AI không đọc lại tránh trùng tiếng. Nút “Tóm tắt &amp; giải thích hội thoại” dùng các câu trong lịch sử phiên này. Khóa chỉ lưu trên thiết bị này, không nằm trong file tải về; <b>chi phí/hạn mức trừ vào tài khoản Google của bạn</b>, đừng chia sẻ khóa. Chưa dán khóa, tắt AI, hoặc AI lỗi/hết hạn mức thì app <b>tự quay về dịch miễn phí và báo rõ</b>. AI vẫn có thể hiểu sai — câu quan trọng hãy đưa màn hình cho người kia xem và hỏi lại.</li>
+      <li><b>AI Gemini (tùy chọn, cần khóa của bạn):</b> bản dịch nhanh miễn phí được đọc ngay khi câu chốt; sau đó AI dịch lại hiểu ngữ cảnh đi làm, cập nhật chữ trên màn hình và gợi ý câu trả lời tiếng Nhật kèm hiragana — bấm một câu là phát ra loa (máy tạm ngừng nghe lúc phát rồi tự nghe lại). Tiếng đọc vào tai nghe trước đó là bản miễn phí để <b>không tăng độ trễ</b>, AI không đọc lại tránh trùng tiếng. Nút “Tóm tắt &amp; giải thích hội thoại” dùng các câu trong lịch sử phiên này. Khóa chỉ lưu trên thiết bị này, không nằm trong file tải về; <b>chi phí/hạn mức trừ vào tài khoản Google của bạn</b>, đừng chia sẻ khóa. Chưa dán khóa, tắt AI, hoặc AI lỗi/hết hạn mức thì app <b>tự quay về dịch miễn phí và báo rõ</b>. AI vẫn có thể hiểu sai — câu quan trọng hãy đưa màn hình cho người kia xem và hỏi lại.</li>
       <li><b>Máy ảnh dịch chữ:</b> đã dán khóa AI và bật AI thì ảnh gửi tới Google Gemini bằng khóa của bạn — AI đọc chữ, hiểu ngữ cảnh bảng hiệu/menu/giấy tờ tốt hơn, tốn hạn mức tài khoản Google của bạn. Chưa có khóa, tắt AI, hoặc AI lỗi/hết hạn mức thì app <b>tự chuyển sang OCR miễn phí ngay trên máy</b> (Tesseract.js, lần đầu cần mạng để tải bộ nhận diện tiếng Nhật, chờ hơi lâu) rồi dịch miễn phí — cách này <b>dễ đọc sai kanji, chữ nhỏ, chữ cong/trang trí, ảnh mờ/nghiêng/thiếu sáng</b>, hiragana suy ra có thể chưa chuẩn. App luôn báo rõ đang dùng cách nào ở mục Máy ảnh. Ảnh chỉ xử lý trên máy hoặc gửi Gemini bằng khóa của bạn, <b>không lưu vào file</b> tải về đăng GitHub. Giấy tờ quan trọng (tiền bạc, hạn nộp, bệnh viện) hãy đối chiếu chữ gốc và hỏi lại người phụ trách. Bị chặn quyền camera thì bật lại trong Safari theo hướng dẫn hiện ngay ở mục Máy ảnh, hoặc chọn ảnh từ thư viện / chụp bằng app Máy ảnh.</li>
       <li><b>Dịch vụ dịch miễn phí có giới hạn:</b> app dùng dịch vụ dịch miễn phí không cần khóa (Google, dự phòng MyMemory). Dùng quá nhiều trong ngày có thể bị giới hạn lượt — khi đó app <b>báo lỗi rõ ràng</b>, không tự bịa bản dịch. Chờ một lúc hoặc hôm sau dùng lại.</li>
       <li><b>Giọng đọc phụ thuộc máy:</b> nếu iPhone chưa có giọng tiếng Việt, tiếng đọc có thể sai giọng. Vào Cài đặt → Trợ năng → Nội dung đọc → Giọng đọc để tải giọng Tiếng Việt. Tiếng đọc tự phát, không cần bấm nút bật loa; chưa nghe thấy tiếng thì chạm vào màn hình một lần, kiểm tra âm lượng và nút gạt im lặng bên hông máy. Bấm “Thử giọng đọc” trong ••• → Cài đặt đọc để kiểm tra cả giọng Việt và Nhật.</li>
@@ -937,42 +914,24 @@ function translateMyMemory(text, sl, tl){
   });
 }
 function translateText(text, sl, tl){
-  /* Ưu tiên Google (nhanh nhất). Nếu Google lỗi thì chuyển dự phòng ngay;
-     nếu Google chậm quá 1,1 giây thì chạy song song MyMemory và lấy kết quả về trước. */
+  /* Google trước (nhanh nhất), lỗi mới chuyển MyMemory. Không chạy song song
+     hai dịch vụ: tranh mạng làm câu sau chậm và dễ bị giới hạn lượt. */
   var key = sl + "|" + tl + "|" + text;
   var cached = translateCache.get(key);
   if(cached) return Promise.resolve(cached);
-  return new Promise(function(resolve, reject){
-    var settled = false, errors = [], started = 0, failed = 0, hedgeTimer = null;
-    function succeed(res){
-      if(settled) return;
-      settled = true;
-      if(hedgeTimer) clearTimeout(hedgeTimer);
+  return translateGoogle(text, sl, tl, { timeout: 6000 }).then(function(res){
+    cacheSet(key, res);
+    return res;
+  }).catch(function(e1){
+    return translateMyMemory(text, sl, tl).then(function(res){
       cacheSet(key, res);
-      resolve(res);
-    }
-    function fail(name, e){
-      if(settled) return;
-      errors.push(name + ": " + friendlyNetError(e));
-      failed++;
-      if(started >= 2 && failed >= started){
-        settled = true;
-        var err = new Error(errors.join(" · "));
-        err.isTranslateError = true;
-        reject(err);
-      }
-    }
-    function startMyMemory(){
-      if(settled || started >= 2) return;
-      started = 2;
-      translateMyMemory(text, sl, tl).then(succeed, function(e){ fail("MyMemory", e); });
-    }
-    started = 1;
-    translateGoogle(text, sl, tl, { timeout: 4500 }).then(succeed, function(e){
-      fail("Google", e);
-      startMyMemory();
+      return res;
+    }).catch(function(e2){
+      var err = new Error("Google: " + friendlyNetError(e1) +
+                          " · MyMemory: " + friendlyNetError(e2));
+      err.isTranslateError = true;
+      throw err;
     });
-    hedgeTimer = setTimeout(startMyMemory, 1100);
   });
 }
 var lastWarmAt = 0;
@@ -1161,7 +1120,7 @@ function geminiGenerate(prompt, opts, keyOverride){
 }
 function aiContextText(excludeId){
   var items = conversation.filter(function(e){
-    return e && !e.error && e.id !== excludeId;
+    return e && !e.error && e.translated && e.id !== excludeId;
   }).slice(-6);
   if(!items.length) return "(chưa có hội thoại trước)";
   return items.map(function(e, i){
@@ -1305,24 +1264,20 @@ $("replyToggle").addEventListener("click", function(){
   }
 });
 function speakOutLoud(text, lang){
+  /* Đọc lại / phát câu gợi ý: ngắt câu đang đọc, đọc câu này ngay.
+     Chỉ ở Trực tiếp mới tạm nghỉ micro lúc phát (tránh máy nghe tiếng của
+     chính mình ở chiều sắp nghe); đọc xong tự nghe lại, không cần bấm. */
   primeTTS();
   stopSpeaking();
-  var wasMode = mode;
-  if(wasMode) pauseRecognition();
-  var gen = ttsGen;
-  /* Safari hay nuốt câu đọc nếu speak() ngay sau cancel(): nghỉ một nhịp
-     ngắn rồi mới đọc. Nếu người dùng chuyển tab trong lúc chờ thì bỏ câu này. */
-  return new Promise(function(resolve){ setTimeout(resolve, 140); })
-    .then(function(){
-      if(gen !== ttsGen) return null;
-      return speakText(text, lang);
-    })
-    .then(function(){
-      if(wasMode && mode === wasMode) maybeResumeRecognition();
-    });
+  var pauseMic = mode === "auto" && !micPaused;
+  if(pauseMic) pauseMicForSpeech();
+  return speakText(text, lang).then(function(){
+    if(pauseMic) resumeMicAfterSpeech();
+  });
 }
 /* Câu nghe đã chốt: bản miễn phí hiện/đọc ngay, AI cập nhật chữ + gợi ý sau */
 function enrichEntryWithAI(entry){
+  if(entry.cancelled) return;
   var gen = aiGen;
   aiTranslate(entry.original, entry.dir, entry.id).then(function(res){
     if(gen !== aiGen || conversation.indexOf(entry) === -1) return;
@@ -1396,124 +1351,92 @@ function primeTTS(){
   ttsPrimed = true;
   try{
     var u = new SpeechSynthesisUtterance(".");
-    u.volume = 0; u.rate = 2;
+    u.lang = "vi-VN"; u.volume = 0; u.rate = 2;
     ttsCurrentUtterance = u;
     speechSynthesis.speak(u);
   }catch(e){}
 }
-/* Hàng đợi đọc: từng cụm nối tiếp, không chồng tiếng, bắt đầu đọc ngay khi có cụm.
-   Chuyển chế độ hủy hàng đợi cũ: việc cũ kết thúc muộn không được đụng vào
-   trạng thái của việc mới (nguyên nhân đọc chồng/mất tiếng trước đây). */
-var ttsQueue = [], ttsPlaying = false, ttsGen = 0, ttsPlayingJob = null;
-var ttsGuardActive = 0, echoGuardUntil = 0;
-function updateLatency(ms){
-  var el = $("latencyInfo");
-  if(!el) return;
-  el.innerHTML = "Độ trễ cụm gần nhất: <b>~" + (ms / 1000).toFixed(1).replace(".", ",") +
-                 " giây</b> (chốt cụm → bắt đầu đọc)";
-}
-function speakOnce(text, lang, job, effRate){
+/* Hàng đợi đọc đơn giản: đọc từng câu nối tiếp, không chồng tiếng, không nghỉ
+   chèn giữa câu. Mỗi câu có hạn cứng: Safari không gọi onend thì hủy và qua
+   câu sau, không bao giờ kẹt hàng đợi (kẹt đọc là kẹt luôn micro ở Trực tiếp). */
+var ttsQueue = [], ttsPlaying = false, ttsPlayingJob = null, ttsGen = 0;
+function speakOnce(text, lang, gen){
   return new Promise(function(resolve){
-    if(job && job.gen !== ttsGen){ resolve(); return; }
-    if(!("speechSynthesis" in window) || !text){ resolve(); return; }
+    if(gen !== ttsGen || !("speechSynthesis" in window) || !text){ resolve(); return; }
     var done = false, started = false, retried = false, startedAt = Date.now();
-    function markStarted(){
-      if(started) return;
-      started = true;
-      if(job && job.guard && job.gen === ttsGen && !job.guardOn){
-        ttsGuardActive++; job.guardOn = true;
-      }
-      if(job && job.commitAt && !job.latencyDone){
-        job.latencyDone = true;
-        updateLatency(Math.max(0, Date.now() - job.commitAt));
-      }
-    }
+    var poll = setInterval(function(){
+      /* Đã bắt đầu đọc mà máy báo hết tiếng nhưng onend bị mất: kết thúc ngay,
+         không chờ hết hạn cứng mới nghe lại được */
+      if(done){ clearInterval(poll); return; }
+      if(!started || Date.now() - startedAt < 700) return;
+      var busy = false;
+      try{ busy = !!(speechSynthesis.speaking || speechSynthesis.pending); }catch(e){}
+      if(!busy) finish();
+    }, 400);
     function finish(){
       if(done) return;
       done = true;
-      if(job && job.guardOn){
-        job.guardOn = false;
-        ttsGuardActive = Math.max(0, ttsGuardActive - 1);
-        /* Chữ vọng của tiếng đọc có thể đến muộn do nhận diện trễ:
-           giữ chắn thêm một nhịp ngắn sau khi đọc xong. Việc đã bị hủy
-           do chuyển chế độ thì không chắn micro của chế độ mới. */
-        if(job.gen === ttsGen) echoGuardUntil = Date.now() + 350;
-      }
+      clearInterval(poll);
       resolve();
     }
     function makeUtterance(){
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = lang; u.rate = effRate; u.pitch = 1; u.volume = 1;
+      u.lang = lang; u.rate = rate; u.pitch = 1; u.volume = 1;
       if(!voices.length) loadVoicesSilent();
       var v = pickVoice(lang); if(v) u.voice = v;
       ttsCurrentUtterance = u;
-      u.onstart = markStarted;
+      u.onstart = function(){ started = true; };
       u.onend = finish;
-      u.onerror = function(ev){
-        /* Bị cancel do chuyển chế độ: kết thúc lặng, không báo lỗi */
-        if(ev && (ev.error === "canceled" || ev.error === "interrupted")){ finish(); return; }
-        finish();
-      };
+      u.onerror = finish; /* canceled/interrupted cũng kết thúc để qua câu sau */
       return u;
     }
     function speakNow(){
-      try{
-        if(speechSynthesis.paused) speechSynthesis.resume();
-      }catch(e){}
+      try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
       try{ speechSynthesis.speak(makeUtterance()); }
       catch(e){ finish(); }
     }
     speakNow();
-    /* Safari đôi khi nuốt câu đọc (không onstart, không speaking) nhất là
-       ngay sau cancel(): chờ 850ms, nếu máy thật sự không đọc thì đọc lại
-       một lần. Nếu máy đang đọc mà onstart bị mất thì coi như đã bắt đầu. */
+    /* Safari đôi khi nuốt câu đọc ngay sau cancel(): sau 700ms mà máy thật sự
+       không đọc thì đọc lại đúng một lần; vẫn không được thì bỏ qua câu này. */
     setTimeout(function(){
-      if(done || started || (job && job.gen !== ttsGen)) return;
-      var speaking = false, pending = false;
-      try{ speaking = !!speechSynthesis.speaking; pending = !!speechSynthesis.pending; }catch(e){}
-      if(speaking || pending){ markStarted(); return; }
+      if(done || started || gen !== ttsGen) return;
+      var busy = false;
+      try{ busy = !!(speechSynthesis.speaking || speechSynthesis.pending); }catch(e){}
+      if(busy){ started = true; return; }
       if(retried){ finish(); return; }
       retried = true;
-      try{ speechSynthesis.resume(); }catch(e){}
       speakNow();
       setTimeout(function(){
-        if(done || started || (job && job.gen !== ttsGen)) return;
-        var sp = false, pe = false;
-        try{ sp = !!speechSynthesis.speaking; pe = !!speechSynthesis.pending; }catch(e){}
-        if(sp || pe) markStarted(); else finish();
-      }, 850);
-    }, 850);
-    /* iOS đôi khi không gọi onend: hẹn giờ dự phòng theo độ dài câu
-       (tiếng Nhật đọc ít ký tự/giây hơn tiếng Việt). Tới hạn mà máy vẫn
-       đang đọc thật thì chờ tiếp, không cho câu sau chồng lên. */
-    var cps = lang.indexOf("ja") === 0 ? 8.5 : 14.5;
-    var est = Math.min(45000, Math.max(1500, (text.length / (cps * effRate)) * 1000 + 800));
-    (function fallback(delay){
-      setTimeout(function(){
-        if(done) return;
-        var speaking = false, pending = false;
-        try{ speaking = !!speechSynthesis.speaking; pending = !!speechSynthesis.pending; }catch(e){}
-        if((speaking || pending) && Date.now() - startedAt < 60000 &&
-           (!job || job.gen === ttsGen)){
-          fallback(500);
-          return;
-        }
-        finish();
-      }, delay);
-    })(est);
+        if(done || started || gen !== ttsGen) return;
+        var b2 = false;
+        try{ b2 = !!(speechSynthesis.speaking || speechSynthesis.pending); }catch(e){}
+        if(b2) started = true; else finish();
+      }, 700);
+    }, 700);
+    /* Hạn cứng theo độ dài câu: tới hạn mà chưa xong thì hủy tiếng và kết thúc,
+       để hàng đợi + micro không bao giờ bị treo vì một câu đọc lỗi. */
+    var cps = lang.indexOf("ja") === 0 ? 7 : 13;
+    var cap = Math.min(30000, Math.max(2200, (text.length / (cps * rate)) * 1000 + 1800));
+    setTimeout(function(){
+      if(done) return;
+      if(gen === ttsGen){ try{ speechSynthesis.cancel(); }catch(e){} }
+      finish();
+    }, cap);
   });
 }
-function speakText(text, lang, commitAt, guardSpeaker){
-  /* Ghi lại câu sắp đọc để lọc tiếng vọng nếu micro nghe chính tiếng đọc */
-  if(typeof normalizeForDedupe === "function"){
+function speakText(text, lang){
+  if(typeof normalizeForDedupe === "function")
     lastSpokenEcho = { norm: normalizeForDedupe(text), at: Date.now() };
-  }
   return new Promise(function(resolve){
-    var chunks = splitSentences(text);
+    /* Gộp các câu ngắn thành một lượt đọc liền mạch, tránh ngắt quãng */
+    var chunks = [], cur = "";
+    splitSentences(text).forEach(function(part){
+      if(cur && (cur.length + part.length + 1) > 160){ chunks.push(cur); cur = part; }
+      else cur = cur ? cur + " " + part : part;
+    });
+    if(cur) chunks.push(cur);
     if(!chunks.length){ resolve(); return; }
-    ttsQueue.push({ chunks: chunks, lang: lang, commitAt: commitAt || null,
-                    resolve: resolve, latencyDone: false, gen: ttsGen,
-                    guard: !!guardSpeaker, guardOn: false });
+    ttsQueue.push({ chunks: chunks, lang: lang, gen: ttsGen, resolve: resolve });
     processTTSQueue();
   });
 }
@@ -1524,45 +1447,24 @@ function processTTSQueue(){
   if(job.gen !== ttsGen){ job.resolve(); processTTSQueue(); return; }
   ttsPlaying = true;
   ttsPlayingJob = job;
-  /* Hàng đợi dồn cũng chỉ nhích nhanh hơn tối đa ~8% và không vượt 1,15x
-     (trừ khi người dùng tự chọn tốc độ nhanh hơn): không đọc dồn dập nữa */
-  var effRate = ttsQueue.length >= 2 ? Math.min(Math.max(rate, 1.15), rate * 1.08)
-              : ttsQueue.length >= 1 ? Math.min(Math.max(rate, 1.08), rate * 1.04)
-              : rate;
   var chain = Promise.resolve();
-  job.chunks.forEach(function(c, idx){
+  job.chunks.forEach(function(c){
     chain = chain.then(function(){
       if(job.gen !== ttsGen) return null;
-      /* Nghỉ một nhịp ngắn giữa các câu trong cùng một lượt đọc */
-      if(idx === 0) return speakOnce(c, job.lang, job, effRate);
-      return new Promise(function(r){ setTimeout(r, 170); })
-        .then(function(){ return speakOnce(c, job.lang, job, effRate); });
+      return speakOnce(c, job.lang, job.gen);
     });
   });
   chain.then(function(){
     job.resolve();
-    /* Việc cũ bị hủy kết thúc muộn: không đụng trạng thái việc mới */
-    if(ttsPlayingJob !== job) return;
-    if(ttsQueue.length){
-      /* Giữ một khoảng lặng ngắn trước câu/đoạn kế tiếp để kịp nghe hết */
-      setTimeout(function(){
-        if(ttsPlayingJob !== job) return;
-        ttsPlayingJob = null;
-        ttsPlaying = false;
-        processTTSQueue();
-      }, 210);
-    } else {
-      ttsPlayingJob = null;
-      ttsPlaying = false;
-      processTTSQueue();
-    }
+    if(ttsPlayingJob !== job) return; /* việc cũ bị hủy: không đụng việc mới */
+    ttsPlayingJob = null;
+    ttsPlaying = false;
+    processTTSQueue();
   });
 }
 function ttsBusy(){ return ttsPlaying || ttsQueue.length > 0; }
 function stopSpeaking(){
   ttsGen++;
-  ttsGuardActive = 0;
-  echoGuardUntil = 0;
   var pending = ttsQueue;
   ttsQueue = [];
   pending.forEach(function(j){ j.resolve(); });
@@ -1575,7 +1477,7 @@ function stopSpeaking(){
 var mode = null;              /* null | "auto" | "listen" | "speak" */
 var autoDir = "listen";       /* chiều đang nghe trong TỰ ĐỘNG: "listen" (Nhật) | "speak" (Việt) */
 var retryMode = "listen";     /* chế độ nút chạm bắt đầu/bật lại micro sẽ khởi động */
-var autoFlipEnabled = true;   /* công tắc riêng của Trực tiếp: tự đổi chiều khi im lặng */
+var autoFlipEnabled = true;   /* Trực tiếp: dịch xong tự đổi chiều nghe */
 var queue = [];
 var processing = false;
 var latest = null;            /* {dir, original, translated, reading, provider} */
@@ -1583,8 +1485,6 @@ var conversation = [];        /* các câu đã chốt trong phiên, dùng cho n
 var entryIdSeq = 0;
 var lastFinalNorm = "", lastFinalAt = 0;
 var lastSpokenEcho = { norm: "", at: 0 }; /* bản dịch vừa đọc, để lọc tiếng vọng của chính app */
-var queueGen = 0;             /* tăng khi chuyển chế độ để hủy việc đang chờ dịch/đọc */
-var finalizeGen = 0;
 function effDir(){ return mode === "auto" ? autoDir : mode; }
 
 function setStatus(text, kind){
@@ -1597,20 +1497,20 @@ function listeningStatusText(m){
   if(m === "auto"){
     if(!autoFlipEnabled)
       return autoDir === "listen"
-        ? "🔄 Trực tiếp · đang khóa nghe tiếng Nhật → Việt (tự động đang tắt)"
-        : "🔄 Trực tiếp · đang khóa nghe tiếng Việt → Nhật (tự động đang tắt)";
+        ? "🔄 Trực tiếp · đang khóa nghe tiếng Nhật → Việt (tự đổi chiều đang tắt)"
+        : "🔄 Trực tiếp · đang khóa nghe tiếng Việt → Nhật (tự đổi chiều đang tắt)";
     return autoDir === "listen"
-      ? "🔄 Trực tiếp · đang nghe tiếng Nhật → Việt · im lặng vài giây tự đổi chiều"
-      : "🔄 Trực tiếp · đang nghe tiếng Việt → Nhật · im lặng vài giây tự đổi chiều";
+      ? "🔄 Trực tiếp · đang nghe tiếng Nhật — dịch xong tự chuyển nghe tiếng Việt"
+      : "🔄 Trực tiếp · đang nghe tiếng Việt — dịch xong tự chuyển nghe tiếng Nhật";
   }
-  if(m === "listen"){
-    if($("chkLiveTranslate").checked && $("chkLiveRead").checked && $("chkAutoRead").checked)
-      return "🎧 Đang nghe tiếng Nhật — dịch kèm theo, đọc luôn vào tai nghe theo từng cụm";
-    if($("chkLiveTranslate").checked)
-      return "🎧 Đang nghe tiếng Nhật — bản dịch kèm theo hiện trên màn hình";
-    return "🎧 Đang nghe tiếng Nhật… nhắc người kia nói từng câu ngắn";
-  }
-  return "🎤 Đang nghe bạn nói tiếng Việt — bản dịch Nhật hiện ngay, ngừng một nhịp là phát tiếng";
+  if(m === "listen") return "🎧 Đang nghe tiếng Nhật — nói từng câu ngắn, máy tự nghe câu tiếp theo";
+  return "🎤 Đang nghe bạn nói tiếng Việt — nói từng câu ngắn, máy tự nghe câu tiếp theo";
+}
+function updateListeningStatus(){
+  if(!mode) return;
+  if(micPaused){ setStatus("🔊 Đang dịch và phát tiếng — xong là tự nghe tiếp, không cần bấm.", "working"); return; }
+  if(processing || ttsBusy()) return;
+  setStatus(listeningStatusText(mode), "listening");
 }
 function dirMeta(dir){
   if(dir === "camera")
@@ -1626,16 +1526,12 @@ function showLatest(entry){
   dirEl.textContent = meta.badge;
   dirEl.className = "dir " + meta.badgeClass;
   $("latestOriginal").textContent = entry.original;
-  $("latestText").textContent = entry.translated;
+  $("latestText").textContent = entry.translated || "";
   $("latestReading").textContent = entry.reading ? entry.reading.text : "";
   $("latestSrc").textContent = entry.provider ? "Nguồn dịch: " + entry.provider : "";
-  $("latestRow").hidden = false;
-  setLiveProvisional(entry.translated, true);
-  /* Giữ câu này trên màn hình đủ lâu để nghe/đọc hết: bản dịch của câu sau
-     chỉ thay vào khi đã đọc xong và qua thời gian đọc tối thiểu này
-     (câu cũ vẫn ở lại trong khung Hội thoại gần đây). */
-  displayHoldUntil = Date.now() +
-    Math.min(9000, Math.max(4000, 2500 + String(entry.translated || "").length * 70));
+  $("latestRow").hidden = !entry.translated;
+  /* Hiện ngay, không giữ/chờ: câu cũ vẫn nằm trong Hội thoại gần đây */
+  setLiveProvisional(entry.translated || "Đang dịch…");
 }
 function renderEntry(div, entry){
   var meta = dirMeta(entry.dir);
@@ -1643,6 +1539,8 @@ function renderEntry(div, entry){
              '<div class="orig">' + esc(entry.original) + "</div>";
   if(entry.error){
     html += '<div class="err">⚠️ Không dịch được: ' + esc(entry.error) + "</div>";
+  } else if(entry.pending){
+    html += '<div class="trans">Đang dịch…</div>';
   } else {
     html += '<div class="trans">' + esc(entry.translated) + "</div>";
     if(entry.reading) html += '<div class="read">' + esc(entry.reading.text) + "</div>";
@@ -1655,9 +1553,11 @@ function renderEntry(div, entry){
     var retry = document.createElement("button");
     retry.className = "mini"; retry.type = "button"; retry.textContent = "↻ Dịch lại câu này";
     retry.addEventListener("click", function(){
-      div.remove();
-      conversation = conversation.filter(function(e){ return e.id !== entry.id; });
-      enqueue(entry.original, entry.dir);
+      entry.error = "";
+      entry.pending = true;
+      updateHistoryEntry(entry);
+      if(latest && latest.id === entry.id) showLatest(entry);
+      queueEntry(entry);
     });
     acts.appendChild(retry);
   } else {
@@ -1692,7 +1592,7 @@ function renderEntry(div, entry){
 function addHistory(entry){
   var empty = $("histEmpty"); if(empty) empty.remove();
   if(!entry.id) entry.id = ++entryIdSeq;
-  if(!entry.error && conversation.indexOf(entry) === -1){
+  if(conversation.indexOf(entry) === -1){
     conversation.push(entry);
     while(conversation.length > 100) conversation.shift();
   }
@@ -1755,225 +1655,178 @@ function copyText(text, btn){
   }
 }
 
-/* ============ Hàng đợi dịch + đọc ============ */
-function enqueue(text, dir, commitAt){
+/* ============ Hàng đợi dịch + đọc ============
+   Mỗi câu chốt thành một mục trong hội thoại NGAY (chưa dịch xong cũng đã
+   nằm trên màn hình + Hội thoại gần đây, không bao giờ mất đoạn), rồi dịch
+   tuần tự từng câu và đọc nối tiếp. Chuyển tab không hủy hàng đợi này. */
+function enqueue(text, dir){
   text = String(text || "").trim();
-  if(!text) return;
-  queue.push({ text: text, dir: dir, commitAt: commitAt || null, gen: queueGen });
+  if(!text) return null;
+  var entry = { id: ++entryIdSeq, dir: dir, original: text, translated: "",
+                reading: null, provider: "", suggestions: [], aiNote: "",
+                pending: true, error: "", cancelled: false, autoTurn: false };
+  addHistory(entry);
+  showLatest(entry);
+  queueEntry(entry);
+  return entry;
+}
+function queueEntry(entry){
+  queue.push(entry);
   processQueue();
 }
 function processQueue(){
   if(processing) return;
-  var job = queue.shift();
-  if(!job){ maybeResumeRecognition(); return; }
+  var entry = queue.shift();
+  if(!entry) return;
   processing = true;
-  var meta = dirMeta(job.dir);
-  /* Khóa NGHE đeo tai nghe: không ngừng nghe khi đọc để không có khoảng chết.
-     TỰ ĐỘNG và NÓI phát ra loa nên tạm ngừng nghe lúc đọc để máy không
-     tự nghe tiếng đọc của chính mình rồi dịch vòng lặp. */
-  var pauseNeeded = job.dir === "speak" || mode === "auto" ||
-                    (mode && job.dir !== effDir()) ||
-                    (job.dir === "listen" && $("chkPause").checked && !$("chkLiveRead").checked);
-  if(pauseNeeded) pauseRecognition();
-  if(pauseNeeded || !mode || job.dir !== "listen") setStatus("Đang dịch…", "working");
-  function deliver(res, fromAI){
-    if(job.gen !== queueGen) return;
-    var japanese = job.dir === "listen" ? job.text : res.text;
-    var reading = res.readingText
-      ? { text: res.readingText, label: "hiragana" }
-      : readingFor(japanese, res.romaji);
-    var entry = { dir: job.dir, original: job.text, translated: res.text, reading: reading,
-                  provider: res.provider, suggestions: res.suggestions || [], aiNote: res.aiNote || "" };
-    showLatest(entry);
-    addHistory(entry);
-    if(fromAI){
-      renderReplyPanel(entry);
-    } else if(aiReady(true)){
-      /* Bản nhanh hiện + đọc ngay bên dưới; AI chạy song song cập nhật chữ
-         + gợi ý sau, không chặn bản đọc đầu */
-      if(job.dir === "listen") renderReplyPending(); else hideReplyPanel();
-      enrichEntryWithAI(entry);
-    } else {
-      if(aiEnabled() && !aiKey)
-        entry.aiNote = "Chưa dán khóa AI nên đang dịch miễn phí. Dán khóa ở nút ••• → AI Gemini để dịch thông minh + gợi ý trả lời.";
-      else if(aiEnabled() && aiKey && Date.now() < aiPausedUntil)
-        entry.aiNote = "AI đang tạm dừng sau lỗi/hết hạn mức (" + aiPauseReason + ") nên đang dịch miễn phí.";
-      if(entry.aiNote) updateHistoryEntry(entry);
-      renderReplyPanel(entry);
-    }
-    if($("chkAutoRead").checked){
-      if(!mode) setStatus(job.dir === "listen" ? "Đang đọc tiếng Việt vào tai nghe…" : "Đang phát tiếng Nhật ra loa…", "working");
-      /* Không chờ đọc xong mới dịch việc tiếp theo: hàng đợi đọc tự nối tiếp,
-         việc dịch sau chạy song song trong lúc đoạn trước đang đọc */
-      speakText(res.text, meta.speakLang, job.commitAt).then(function(){
-        if(job.gen !== queueGen) return;
-        if(pauseNeeded) maybeResumeRecognition();
-        if(mode && !queue.length && !processing && !ttsBusy())
-          setStatus(listeningStatusText(mode), "listening");
-        else if(!mode && !queue.length && !ttsBusy())
-          setStatus("Chạm nút bên trên hoặc tab NGHE/NÓI/Trực tiếp để nghe dịch tiếp.", "");
-      });
-    } else if(pauseNeeded){
-      maybeResumeRecognition();
-    }
-  }
-  /* Dịch nhanh miễn phí trước (thường đã có sẵn trong bộ nhớ đệm từ bản dịch
-     tạm theo đoạn), AI không bao giờ chặn bản đọc đầu */
-  translateText(job.text, meta.sl, meta.tl).then(function(res){
-    deliver(res, false);
+  var meta = dirMeta(entry.dir);
+  if(mode && mode !== "auto")
+    setStatus("Đang dịch câu vừa rồi — cứ nói tiếp, máy vẫn đang nghe.", "working");
+  else if(mode === "auto")
+    setStatus("Đang dịch…", "working");
+  translateText(entry.original, meta.sl, meta.tl).then(function(res){
+    deliverEntry(entry, res, false);
   }).catch(function(err){
-    if(job.gen !== queueGen) return;
     if(aiReady(true)){
-      if(job.dir === "listen") renderReplyPending();
-      return aiTranslate(job.text, job.dir).then(function(aiRes){
-        deliver(aiRes, true);
+      if(entry.dir === "listen") renderReplyPending();
+      return aiTranslate(entry.original, entry.dir, entry.id).then(function(aiRes){
+        deliverEntry(entry, aiRes, true);
       }).catch(function(aiErr){
-        if(job.gen !== queueGen) return;
-        var msg = reportAIFallback(aiErr);
-        hideReplyPanel();
-        addHistory({ dir: job.dir, original: job.text,
-                     error: "Dịch miễn phí: " + err.message + " · AI: " + msg });
-        setStatus("⚠️ Không dịch được câu vừa rồi — xem chi tiết trong lịch sử, bấm “Dịch lại” hoặc kiểm tra mạng.", "error");
-        if(pauseNeeded) maybeResumeRecognition();
+        failEntry(entry, "Dịch miễn phí: " + err.message +
+                         " · AI: " + reportAIFallback(aiErr));
       });
     }
-    addHistory({ dir: job.dir, original: job.text, error: err.message });
-    setStatus("⚠️ Không dịch được câu vừa rồi — xem chi tiết trong lịch sử, bấm “Dịch lại” hoặc kiểm tra mạng.", "error");
-    if(pauseNeeded) maybeResumeRecognition();
+    failEntry(entry, err.message);
   }).then(function(){
     processing = false;
-    if(job.gen === queueGen && !queue.length && !ttsBusy()){
-      if(mode) setStatus(listeningStatusText(mode), "listening");
-      else setStatus("Chạm nút bên trên hoặc tab NGHE/NÓI/Trực tiếp để nghe dịch tiếp.", "");
-    }
     processQueue();
+    updateListeningStatus();
   });
 }
+function deliverEntry(entry, res, fromAI){
+  if(entry.cancelled){ finishAutoTurn(entry); return; }
+  var meta = dirMeta(entry.dir);
+  var japanese = entry.dir === "listen" ? entry.original : res.text;
+  entry.pending = false;
+  entry.error = "";
+  entry.translated = res.text;
+  entry.reading = res.readingText
+    ? { text: res.readingText, label: "hiragana" }
+    : readingFor(japanese, res.romaji);
+  entry.provider = res.provider;
+  entry.suggestions = res.suggestions || [];
+  entry.aiNote = res.aiNote || "";
+  updateHistoryEntry(entry);
+  if(latest && latest.id === entry.id) showLatest(entry);
+  if(fromAI){
+    renderReplyPanel(entry);
+  } else if(aiReady(true)){
+    /* Bản nhanh đọc ngay bên dưới; AI cập nhật chữ + gợi ý sau, không chặn đọc */
+    if(entry.dir === "listen") renderReplyPending(); else hideReplyPanel();
+    if(window.__enrichTimer) clearTimeout(window.__enrichTimer);
+    window.__enrichTimer = setTimeout(function(){
+      if(latest && latest.id === entry.id) enrichEntryWithAI(entry);
+    }, 600);
+  } else {
+    if(aiEnabled() && !aiKey)
+      entry.aiNote = "Chưa dán khóa AI nên đang dịch miễn phí. Dán khóa ở nút ••• → AI Gemini để dịch thông minh + gợi ý trả lời.";
+    else if(aiEnabled() && aiKey && Date.now() < aiPausedUntil)
+      entry.aiNote = "AI đang tạm dừng sau lỗi/hết hạn mức (" + aiPauseReason + ") nên đang dịch miễn phí.";
+    if(entry.aiNote) updateHistoryEntry(entry);
+    renderReplyPanel(entry);
+  }
+  var speakPromise = $("chkAutoRead").checked
+    ? speakText(res.text, meta.speakLang)
+    : Promise.resolve();
+  speakPromise.then(function(){
+    finishAutoTurn(entry);
+    updateListeningStatus();
+  });
+}
+function failEntry(entry, msg){
+  if(entry.cancelled){ finishAutoTurn(entry); return; }
+  entry.pending = false;
+  entry.error = msg;
+  updateHistoryEntry(entry);
+  hideReplyPanel();
+  setStatus("⚠️ Không dịch được câu vừa rồi — câu gốc vẫn ở trong hội thoại, bấm “Dịch lại” hoặc kiểm tra mạng. Máy vẫn đang nghe câu tiếp theo.", "error");
+  finishAutoTurn(entry);
+}
+/* Trực tiếp: đọc xong (hoặc dịch lỗi) là đổi chiều và bật nghe lại ngay.
+   Đây là đường duy nhất khép vòng nghe → dịch → đọc → nghe tiếp. */
+function finishAutoTurn(entry){
+  if(!entry || !entry.autoTurn) return;
+  entry.autoTurn = false;
+  if(mode !== "auto"){ micPaused = false; return; }
+  if(autoFlipEnabled) autoDir = entry.dir === "listen" ? "speak" : "listen";
+  updateLiveLabels();
+  setLiveInterim("");
+  resumeMicAfterSpeech();
+}
 
-/* ============ Nhận diện giọng nói + dịch kèm theo + đọc luôn ============ */
+/* ============ Nhận diện giọng nói: một vòng nghe đơn giản ============
+   Nguyên tắc để không mất mic trên Safari iPhone:
+   - NGHE / NÓI: micro KHÔNG BAO GIỜ tạm dừng vì dịch/đọc. Safari tự ngắt
+     phiên sau mỗi câu/im lặng thì onend bật lại ngay sau ~120ms.
+   - Trực tiếp: chốt câu -> tạm nghỉ micro -> dịch -> đọc -> tự đổi chiều và
+     bật nghe lại ngay (finishAutoTurn). Không echo-guard nuốt chữ.
+   - Không cắt đoạn, không dịch tạm, không giữ chữ chờ: chữ tạm hiện ngay,
+     câu chốt vào hội thoại ngay, bản dịch hiện ngay khi có.
+   - Thanh mức micro nhảy theo tín hiệu nhận diện, không mở luồng đo thứ hai
+     tranh thiết bị với nhận diện. */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var recognition = null;
-var recRunning = false, recStarted = false, recGen = 0;
-var recHadResult = false; /* phiên hiện tại đã bắt được chữ nào chưa */
-var recStartAt = 0, lastRecEventAt = 0;
-var restartTimer = null, pendingRestartDelay = null;
-var rapidEnds = [], networkErrors = [], audioCaptureRetries = 0;
-var intentionalPause = false, intentionalPauseSince = 0;
-var stoppingRec = null, stoppingSince = 0; /* phiên cũ đang stop, chưa onend */
-var modeStartToken = 0; /* chỉ lần chạm tab mới nhất mới được start micro */
-var meterDisabledForSession = false;
+var recRunning = false;
+var recSessionId = 0;       /* tăng mỗi phiên: sự kiện phiên cũ bị bỏ qua */
+var recRestartTimer = null;
+var recStoppingUntil = 0;   /* chờ phiên cũ nhả micro trước khi start phiên mới */
+var recStartedAt = 0, recGotResult = false, rapidEndCount = 0;
+var pendingRestartDelay = null;
+var wantListening = false;  /* người dùng đang ở một tab nghe */
+var micPaused = false;      /* chỉ Trực tiếp/đọc gợi ý: nghỉ lúc phát tiếng */
+var interimText = "", interimDir = null, silenceTimer = null;
+var lastCommittedText = "", lastCommittedNorm = "", lastCommittedAt = 0;
 var wakeLock = null;
 
-/* Đoạn đang nghe dở (một câu/cụm chưa chốt) */
-function freshSegment(){
-  return { base: "", fullInterim: "", interim: "", committed: "", spoken: "",
-           provisionalSource: "", provisionalText: "", provisionalRomaji: null,
-           provider: "", lastChangeAt: 0, finalized: false, sessionGen: 0, prevInterim: "" };
-}
-var seg = freshSegment();
-var liveTimer = null, commitTimer = null;
-var liveSeq = 0, liveAbort = null;
-var livePendingSince = 0, lastLiveRequestAt = 0;
-
-function clearLiveTimers(){
-  if(liveTimer){ clearTimeout(liveTimer); liveTimer = null; }
-  if(commitTimer){ clearTimeout(commitTimer); commitTimer = null; }
-  livePendingSince = 0;
-}
-function resetSegment(keepBase){
-  var base = keepBase ? seg.base : "";
-  var sessionGen = seg.sessionGen;
-  seg = freshSegment();
-  seg.base = base;
-  seg.sessionGen = sessionGen;
-  clearLiveTimers();
-}
-function commonPrefixLen(a, b){
-  var n = Math.min(a.length, b.length), i = 0;
-  while(i < n && a[i] === b[i]) i++;
-  return i;
-}
 function normalizeForDedupe(s){
   return String(s).toLowerCase().replace(/[\s。、！？!?.,…·:;'"“”‘’()（）「」『』]/g, "");
 }
-function stripPrefixLoose(prefix, full){
-  if(!prefix) return full;
-  if(full.indexOf(prefix) === 0) return full.slice(prefix.length).trim();
-  var common = commonPrefixLen(prefix, full);
-  /* Chỉ trừ phần chung khi hai chuỗi thật sự là cùng một câu đang dài ra.
-     Câu mới tình cờ trùng vài chữ đầu với câu trước thì giữ nguyên cả câu,
-     không cắt mất chữ đầu. */
-  if(common >= Math.min(prefix.length, full.length) * 0.6)
-    return full.slice(common).trim();
-  return full;
+function isEchoOfSpoken(norm){
+  /* Chỉ bỏ đúng câu máy vừa đọc vọng lại, không chặn câu mới khác nội dung */
+  return !!norm && norm.length >= 4 && norm === lastSpokenEcho.norm &&
+         Date.now() - lastSpokenEcho.at < 8000;
 }
-function stripBase(full){ return stripPrefixLoose(seg.base, full); }
-function stripCommitted(text){ return stripPrefixLoose(seg.committed, text); }
 
 /* ---- Khung nghe trực tiếp ---- */
 function setLiveInterim(text){
   var el = $("liveInterim");
-  if(text){ el.textContent = text; return; }
+  if(text){ el.textContent = text; el.scrollTop = el.scrollHeight; return; }
   var ph = effDir() === "speak" ? "Nói tiếng Việt…"
          : effDir() === "listen" ? "Đang nghe tiếng Nhật…"
          : "Đang chờ tiếng nói…";
   el.innerHTML = '<span class="ph">' + ph + "</span>";
 }
-var displayHoldUntil = 0;      /* giữ bản dịch đã chốt tới mốc này mới cho câu sau thay */
-var currentProvisionalText = "";
-var pendingProvisionalText = "";
-var provisionalHoldTimer = null;
-function applyProvisional(text){
-  currentProvisionalText = text;
-  pendingProvisionalText = "";
-  $("liveProvisional").textContent = text;
-}
-function schedulePendingProvisional(){
-  if(provisionalHoldTimer) return;
-  var wait = Math.max(60, displayHoldUntil - Date.now());
-  provisionalHoldTimer = setTimeout(function(){
-    provisionalHoldTimer = null;
-    if(!pendingProvisionalText) return;
-    if(ttsBusy()){
-      /* Chưa đọc xong câu trước: giữ thêm một nhịp rồi mới thay chữ */
-      displayHoldUntil = Date.now() + 700;
-      schedulePendingProvisional();
-      return;
-    }
-    applyProvisional(pendingProvisionalText);
-  }, wait);
-}
-function setLiveProvisional(text, force){
+function setLiveProvisional(text){
   var el = $("liveProvisional");
   if(!text){
-    currentProvisionalText = "";
-    pendingProvisionalText = "";
-    displayHoldUntil = 0;
-    if(provisionalHoldTimer){ clearTimeout(provisionalHoldTimer); provisionalHoldTimer = null; }
     el.innerHTML = '<span class="ph">Bản dịch sẽ hiện ở đây…</span>';
     return;
   }
-  if(text === currentProvisionalText) return;
-  if(!force && Date.now() < displayHoldUntil){
-    pendingProvisionalText = text;
-    schedulePendingProvisional();
-    return;
-  }
-  applyProvisional(text);
+  el.textContent = text;
+  el.scrollTop = el.scrollHeight;
 }
 function setLiveNote(t){ $("liveNote").textContent = t || ""; }
 function updateLiveLabels(){
   $("liveInterimLab").textContent = effDir() === "speak" ? "Tiếng Việt" : "Tiếng Nhật";
   var dst = $("dstLangLab");
   if(dst) dst.textContent = effDir() === "speak" ? "Tiếng Nhật" : "Tiếng Việt";
-  $("liveProvWrap").style.display = "";
   $("liveTitle").textContent = mode === "auto" ? "Trực tiếp · tự động hai chiều"
     : mode === "listen" ? "NGHE · Nhật → Việt"
     : mode === "speak" ? "NÓI · Việt → Nhật"
     : "NGHE · Nhật → Việt";
 }
 
-/* ---- Giữ màn hình sáng (Wake Lock) ---- */
+/* ---- Giữ màn hình sáng ---- */
 function updateWakeInfo(){
   var el = $("wakeInfo");
   if(!mode){ el.textContent = ""; return; }
@@ -2000,893 +1853,261 @@ function releaseWakeLock(){
   updateWakeInfo();
 }
 
-/* ---- Thanh mức micro ----
-   Trên Safari iPhone, mở thêm một luồng getUserMedia để đo âm lượng tranh
-   thiết bị với nhận diện giọng nói: thanh đứng yên ở mức nhỏ (luồng đo im
-   lặng) và phiên nghe dễ bị ngắt/mất mic. Vì vậy trên iPhone/iPad thanh
-   nhảy theo tín hiệu nhận diện thật (onsoundstart/onspeechstart/onresult):
-   có tiếng nói là thanh nhảy rõ, im lặng thì tụt về mức chờ nhấp nhẹ.
-   Trình duyệt khác vẫn đo âm lượng thật; nếu đo thật im lặng trong khi
-   nhận diện vẫn bắt được chữ, tự chuyển sang tín hiệu nhận diện. */
-var micStream = null, micCtx = null, micAnalyser = null, micRAF = null;
-var micLevel = 0, micLabelCat = "", micStarting = false;
-var meterMode = ""; /* "" | "real" | "signal" */
-var signalRAF = null, signalLevel = 0, signalPulseAt = 0, signalStrength = 0;
-var lowPulseCount = 0;
+/* ---- Thanh mức micro: nhảy theo tín hiệu nhận diện thật ---- */
+var meterRAF = null, meterLevel = 0, meterPulseAt = 0, meterStrength = 0;
+var meterLabelCat = "";
 function setMicLabel(cat, text){
-  if(micLabelCat === cat) return;
-  micLabelCat = cat;
+  if(meterLabelCat === cat) return;
+  meterLabelCat = cat;
   $("micLabel").textContent = text;
 }
-function isIOSLike(){
-  var ua = navigator.userAgent || "";
-  return /iPad|iPhone|iPod/.test(ua) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-}
-function stopRealMeter(){
-  if(micRAF) cancelAnimationFrame(micRAF);
-  micRAF = null;
-  micAnalyser = null;
-  if(micCtx){ try{ micCtx.close(); }catch(e){} micCtx = null; }
-  if(micStream){
-    micStream.getTracks().forEach(function(t){ t.stop(); });
-    micStream = null;
-  }
-  micLevel = 0;
-}
-function stopMicMeter(){
-  stopRealMeter();
-  if(signalRAF) cancelAnimationFrame(signalRAF);
-  signalRAF = null;
-  meterMode = "";
-  signalLevel = 0; signalPulseAt = 0; signalStrength = 0; lowPulseCount = 0;
+function drawMeter(){
   var f = $("micFill");
-  if(f) f.style.width = "0%";
-  if(!mode){
-    micLabelCat = "";
-    var l = $("micLabel");
-    if(l) l.textContent = "Mức micro: chưa bật nghe";
-  }
+  if(f) f.style.width = (Math.max(0.03, meterLevel) * 100).toFixed(1) + "%";
 }
-function startSignalMeter(){
-  meterMode = "signal";
-  if(signalRAF) return;
-  micLabelCat = "";
-  setMicLabel("sig-quiet", "🎤 Đang nghe — chưa bắt được tiếng");
+function pulseMicSignal(strength){
+  if(!mode) return;
+  meterPulseAt = Date.now();
+  meterStrength = Math.max(0.5, Math.min(1, strength || 0.85));
+  meterLevel = Math.max(meterLevel, meterStrength * 0.85);
+  drawMeter(); /* nhảy ngay, không chờ khung hình kế */
+  setMicLabel("voice", "🎤 Đang có tiếng nói");
+  startMeter();
+}
+function decayMicSignal(){
+  if(meterPulseAt) meterPulseAt = Math.min(meterPulseAt, Date.now() - 550);
+}
+function startMeter(){
+  if(meterRAF) return;
   var reduced = window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function frame(){
-    if(meterMode !== "signal" || !mode){ signalRAF = null; return; }
+    if(!mode){ meterRAF = null; return; }
     var now = Date.now();
-    var age = now - signalPulseAt;
+    var age = now - meterPulseAt;
     var target;
-    if(typeof intentionalPause !== "undefined" && intentionalPause){
-      /* Micro tạm nghỉ để phát tiếng ra loa: nói rõ để không tưởng mất mic */
-      target = 0.04;
-      setMicLabel("sig-paused", "🔊 Đang phát tiếng — micro tạm nghỉ một nhịp");
-    } else if(typeof ttsGuardActive !== "undefined" && ttsGuardActive > 0){
-      target = 0.1 + 0.05 * (0.5 + 0.5 * Math.sin(now / 180));
-      setMicLabel("sig-reading", "🔊 Đang đọc bản dịch — nói tiếp sau một nhịp");
-    } else if(signalPulseAt && age < 950){
-      /* Đang có tiếng nói: nhảy rõ và biến thiên theo nhịp nói */
-      var wobble = 0.68 + 0.32 * Math.abs(Math.sin(now / 130) + 0.45 * Math.sin(now / 47)) / 1.45;
-      target = Math.max(0.42, Math.min(0.97, signalStrength * wobble));
-      setMicLabel("sig-voice", "🎤 Đang có tiếng nói");
+    if(micPaused){
+      target = 0.05;
+      setMicLabel("paused", "🔊 Đang phát tiếng — xong là tự nghe tiếp");
+    } else if(meterPulseAt && age < 950){
+      var wobble = 0.7 + 0.3 * Math.abs(Math.sin(now / 120) + 0.45 * Math.sin(now / 43)) / 1.45;
+      target = Math.max(0.45, Math.min(0.97, meterStrength * wobble));
+      setMicLabel("voice", "🎤 Đang có tiếng nói");
     } else {
-      /* Im lặng: mức chờ nhỏ, nhấp nhẹ để biết thanh còn sống */
       target = reduced ? 0.06 : 0.065 + 0.035 * (0.5 + 0.5 * Math.sin(now / 550));
-      setMicLabel("sig-quiet", "🎤 Đang nghe — chưa bắt được tiếng");
+      setMicLabel("quiet", "🎤 Đang nghe — chưa bắt được tiếng");
     }
-    signalLevel += (target - signalLevel) * (target > signalLevel ? 0.6 : 0.14);
-    $("micFill").style.width =
-      (Math.max(0.03, signalLevel) * 100).toFixed(1) + "%";
-    signalRAF = requestAnimationFrame(frame);
+    meterLevel += (target - meterLevel) * (target > meterLevel ? 0.65 : 0.16);
+    drawMeter();
+    meterRAF = requestAnimationFrame(frame);
   }
   frame();
 }
-/* Tín hiệu có tiếng từ nhận diện: thanh nhảy ngay, không tranh thiết bị */
-function pulseMicSignal(strength){
-  if(!mode) return;
-  if(typeof echoGuarded === "function" && echoGuarded()) return;
-  if(meterMode === "real"){
-    /* Đo thật mà thanh vẫn im trong khi nhận diện bắt được tiếng:
-       luồng đo đang bị câm — chuyển sang tín hiệu nhận diện */
-    if(micLevel < 0.09){
-      if(++lowPulseCount >= 3){
-        stopRealMeter();
-        startSignalMeter();
-      } else return;
-    } else { lowPulseCount = 0; return; }
-  }
-  if(meterMode !== "signal") startSignalMeter();
-  signalPulseAt = Date.now();
-  signalStrength = Math.max(0.5, Math.min(1, strength || 0.8));
-  signalLevel = Math.max(signalLevel, signalStrength * 0.78);
-  var f = $("micFill");
-  if(f) f.style.width = (signalLevel * 100).toFixed(1) + "%";
-  setMicLabel("sig-voice", "🎤 Đang có tiếng nói");
-}
-function decayMicSignal(){
-  if(signalPulseAt) signalPulseAt = Math.min(signalPulseAt, Date.now() - 620);
-}
-function meterUnavailable(){
-  stopRealMeter();
-  if(mode) startSignalMeter();
-  else setMicLabel("unavail", "Không đo được mức micro trên trình duyệt này — nhìn chữ đang nghe dở để biết máy có bắt tiếng.");
-}
-function disableMeterForSession(){
-  /* Đo thật xung đột với nhận diện: bỏ luồng đo, thanh vẫn nhảy theo
-     tín hiệu nhận diện thay vì đứng chết */
-  meterDisabledForSession = true;
-  stopRealMeter();
-  if(mode) startSignalMeter();
-}
-function runMicLoop(){
-  if(!micAnalyser) return;
-  var data = new Uint8Array(micAnalyser.fftSize);
-  function frame(){
-    if(!micAnalyser || meterMode !== "real") return;
-    micAnalyser.getByteTimeDomainData(data);
-    var sum = 0;
-    for(var i = 0; i < data.length; i++){
-      var v = (data[i] - 128) / 128;
-      sum += v * v;
-    }
-    var rms = Math.sqrt(sum / data.length);
-    var db = rms > 0 ? 20 * Math.log10(rms) : -80;
-    var level = Math.max(0, Math.min(1, (db + 58) / 38));
-    micLevel = level > micLevel ? micLevel + (level - micLevel) * 0.7
-                                 : micLevel + (level - micLevel) * 0.2;
-    if(micLevel >= 0.15) lowPulseCount = 0;
-    $("micFill").style.width =
-      (Math.max(0.03, micLevel) * 100).toFixed(1) + "%";
-    if(typeof intentionalPause !== "undefined" && intentionalPause)
-      setMicLabel("paused", "🔊 Đang phát tiếng — micro tạm nghỉ một nhịp");
-    else if(micLevel < 0.07) setMicLabel("quiet", "🎤 Đang nghe — chưa bắt được tiếng");
-    else if(micLevel < 0.32) setMicLabel("small", "🎤 Tiếng nhỏ — đưa máy gần người nói hơn");
-    else if(micLevel < 0.75) setMicLabel("clear", "🎤 Nghe rõ tiếng nói");
-    else setMicLabel("loud", "🎤 Tiếng rất lớn");
-    micRAF = requestAnimationFrame(frame);
-  }
-  frame();
-}
-function startMicMeter(){
-  if(!mode) return;
-  if(meterMode === "signal"){ startSignalMeter(); return; }
-  if(micStream || micStarting) return;
-  if(meterDisabledForSession || isIOSLike()){
-    /* Không mở luồng đo thứ hai trên Safari iPhone: tránh tranh micro
-       với nhận diện (nguyên nhân mất mic/thanh đứng yên) */
-    startSignalMeter();
-    return;
-  }
-  var AC = window.AudioContext || window.webkitAudioContext;
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC){
-    startSignalMeter();
-    return;
-  }
-  micStarting = true;
-  navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
-  }).then(function(stream){
-    micStarting = false;
-    if(!mode){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
-    micStream = stream;
-    try{
-      micCtx = new AC();
-      if(micCtx.resume) micCtx.resume();
-      var src = micCtx.createMediaStreamSource(stream);
-      micAnalyser = micCtx.createAnalyser();
-      micAnalyser.fftSize = 512;
-      micAnalyser.smoothingTimeConstant = 0.55;
-      src.connect(micAnalyser);
-      micLevel = 0;
-      micLabelCat = "";
-      meterMode = "real";
-      runMicLoop();
-    }catch(e){ meterUnavailable(); }
-  }).catch(function(){
-    micStarting = false;
-    if(mode) startSignalMeter();
-  });
+function stopMeter(){
+  if(meterRAF) cancelAnimationFrame(meterRAF);
+  meterRAF = null;
+  meterLevel = 0; meterPulseAt = 0; meterStrength = 0; meterLabelCat = "";
+  var f = $("micFill"); if(f) f.style.width = "0%";
+  var l = $("micLabel"); if(l) l.textContent = "Mức micro: chưa bật nghe";
 }
 
-/* ---- Dịch dần theo đoạn ngắn ----
-   Trong lúc người nói, chữ tạm được tích lũy và cắt thành đoạn ngắn theo
-   dấu ngắt hơi/dấu câu/độ dài tối đa — chỉ cắt trên phần chữ đã ổn định
-   (phần chung của hai lần chữ tạm liên tiếp) để chữ tạm sửa đổi không làm
-   dịch lại/đọc lặp phần đã xử lý. Mỗi đoạn dịch ngay một lần (tối đa 3 đoạn
-   song song, đoạn sau dịch trong lúc đoạn trước đang đọc), kết quả được
-   phát đọc nối tiếp đúng thứ tự qua cổng sắp xếp theo số thứ tự đoạn.
-   Phần chưa cắt được dịch tạm chỉ để hiện chữ ngay (hủy yêu cầu cũ, giữ mới). */
-function liveTranslateEnabled(){ return !!mode && $("chkLiveTranslate").checked; }
-function segmentReadEnabled(){
-  return liveTranslateEnabled() && $("chkLiveRead").checked && $("chkAutoRead").checked;
+/* ---- Chốt câu: final chốt ngay; không có final thì ngừng nói ~0,9s chốt ---- */
+function clearSilenceTimer(){
+  if(silenceTimer){ clearTimeout(silenceTimer); silenceTimer = null; }
 }
-function speakerReadingFor(st){ return mode === "auto" || (st && st.dir === "speak"); }
-function echoGuarded(){
-  /* Đọc ra loa ở NÓI/Trực tiếp: micro vẫn chạy nguyên (không stop/start lại
-     phiên nghe), chỉ bỏ qua chữ nhận được trong lúc đang đọc + một nhịp sau
-     để máy không dịch chính tiếng đọc của mình. NGHE đeo tai nghe không chắn. */
-  return (ttsGuardActive > 0 || Date.now() < echoGuardUntil) &&
-         (mode === "auto" || effDir() === "speak");
+function onInterim(text, dir){
+  if(!mode || micPaused || dir !== effDir()) return;
+  interimText = text;
+  interimDir = dir;
+  setLiveInterim(text);
+  clearSilenceTimer();
+  silenceTimer = setTimeout(function(){
+    silenceTimer = null;
+    if(interimText && interimText.trim().length >= 2)
+      commitText(interimText, interimDir || effDir(), false);
+    interimText = "";
+  }, dir === "listen" ? 950 : 850);
 }
-
-var stream = null;              /* câu đang nói dở, gồm các đoạn đã cắt */
-var pendingSegs = {};           /* đoạn đã cắt, chờ dịch xong/phát đúng thứ tự */
-var segGidSeq = 0, segDeliverGid = 1;
-var segTranslateInFlight = 0, segTranslateQueue = [];
-
-function ensureStream(){
-  if(!stream || stream.closed || stream.dir !== effDir()){
-    stream = { dir: effDir(), committed: "", seq: 0, delivered: 0,
-               parts: [], romajiParts: [], sourceParts: [],
-               closed: false, closeKind: "", finalSource: "", provider: "", readCount: 0,
-               entryCreated: false, gen: finalizeGen, remainderSince: 0 };
-  }
-  return stream;
+function onFinal(text, dir){
+  if(!mode || micPaused || dir !== effDir()) return;
+  clearSilenceTimer();
+  interimText = "";
+  commitText(text, dir, false);
 }
-function streamRemainder(text){
-  if(!stream) return text;
-  if(text.indexOf(stream.committed) === 0) return text.slice(stream.committed.length);
-  /* Chữ tạm sửa phần đã cắt: phần đã cắt giữ nguyên, chỉ lấy phần vượt qua */
-  return text.length > stream.committed.length ? text.slice(stream.committed.length) : "";
-}
-function boundaryCut(rem, dir, upto){
-  /* Điểm cắt tự nhiên cuối cùng trong rem[0..upto]: khoảng trắng (Việt)
-     hoặc dấu ngắt/trợ từ (Nhật) */
-  var i, best = 0;
-  if(dir === "speak"){
-    for(i = 0; i < upto && i < rem.length; i++){
-      if(rem[i] === " " && i >= 30) best = i;
-    }
-    return best;
-  }
-  for(i = 0; i < upto && i < rem.length; i++){
-    if("、。！？…・はがをにへとでも".indexOf(rem[i]) >= 0 && i + 1 >= 10) best = i + 1;
-  }
-  return best;
-}
-function findCut(rem, dir, stableLen){
-  var ja = dir === "listen";
-  var minClause = ja ? 6 : 14, maxLen = ja ? 24 : 56, stableNeed = ja ? 14 : 36;
-  var marks = ja ? "、。！？…・" : ",.!?…;:";
-  var i;
-  for(i = 0; i < rem.length && i + 1 <= maxLen + 8; i++){
-    if(marks.indexOf(rem[i]) >= 0 && i + 1 >= minClause){
-      /* Cắt tại dấu ngắt khi đã ổn định hoặc đã có chữ nói tiếp phía sau */
-      if(i + 1 <= stableLen || rem.length >= i + 3) return i + 1;
-      return 0;
-    }
-  }
-  if(rem.length >= maxLen){
-    if(stableLen < (ja ? 16 : 34)) return 0; /* chờ phần đầu ổn định đã */
-    var cut = boundaryCut(rem, dir, maxLen);
-    return cut || maxLen;
-  }
-  if(stableLen >= stableNeed){
-    var upto = Math.min(stableLen, maxLen);
-    var c2 = boundaryCut(rem, dir, upto);
-    if(c2) return c2;
-    if(ja){
-      var c3 = upto;
-      while(c3 < rem.length && "ゃゅょぁぃぅぇぉっー".indexOf(rem[c3]) >= 0) c3++;
-      return c3;
-    }
-  }
-  return 0;
-}
-function forceCutLen(rem, dir){
-  var maxLen = dir === "listen" ? 24 : 56;
-  var cut = boundaryCut(rem, dir, Math.min(rem.length, maxLen));
-  return cut || Math.min(rem.length, maxLen);
-}
-function clearSpeculative(){
-  liveSeq++;
-  if(liveAbort){ try{ liveAbort.abort(); }catch(e){} liveAbort = null; }
-  seg.provisionalSource = "";
-  seg.provisionalText = "";
-  livePendingSince = 0;
-}
-function cutSegment(st, raw){
-  st.committed += raw;
-  var src = raw.trim();
-  if(!src) return;
-  clearSpeculative();
-  st.seq++;
-  st.sourceParts.push(src);
-  var item = { gid: ++segGidSeq, stream: st, source: src, cutAt: Date.now(),
-               done: false, text: "", romaji: null, provider: "", error: "",
-               gen: finalizeGen };
-  pendingSegs[item.gid] = item;
-  segTranslateQueue.push(item);
-  pumpSegmentTranslations();
-}
-function pumpSegmentTranslations(){
-  while(segTranslateInFlight < 3 && segTranslateQueue.length){
-    var item = segTranslateQueue.shift();
-    if(item.gen !== finalizeGen){ delete pendingSegs[item.gid]; continue; }
-    segTranslateInFlight++;
-    var meta = dirMeta(item.stream.dir);
-    translateText(item.source, meta.sl, meta.tl).then(function(res){
-      item.done = true;
-      item.text = res.text;
-      item.romaji = res.romaji;
-      item.provider = res.provider;
-    }).catch(function(err){
-      item.done = true;
-      item.error = err.message;
-    }).then(function(){
-      segTranslateInFlight--;
-      pumpSegmentTranslations();
-      tryDeliverSegments();
-    });
-  }
-}
-function tryDeliverSegments(){
-  while(pendingSegs[segDeliverGid] && pendingSegs[segDeliverGid].done){
-    var item = pendingSegs[segDeliverGid];
-    delete pendingSegs[segDeliverGid];
-    segDeliverGid++;
-    if(item.gen !== finalizeGen) continue;
-    deliverSegment(item);
-  }
-}
-function joinParts(st, parts){
-  return parts.join(st.dir === "listen" ? " " : "").trim();
-}
-function showStreamDisplay(st){
-  if(stream && stream !== st) return; /* câu mới đã bắt đầu: không ghi đè */
-  var parts = st.parts.slice();
-  if(st === stream && seg.provisionalText &&
-     streamRemainder(seg.interim).trim() === seg.provisionalSource){
-    parts.push(seg.provisionalText);
-  }
-  var text = joinParts(st, parts);
-  if(text) setLiveProvisional(text);
-}
-function deliverSegment(item){
-  var st = item.stream;
-  st.delivered++;
-  if(item.error){
-    setLiveNote("Một đoạn ngắn không dịch được (" + item.error + ") — các đoạn sau vẫn dịch tiếp.");
-  } else {
-    st.parts.push(item.text);
-    if(item.romaji) st.romajiParts.push(item.romaji);
-    if(!st.provider) st.provider = item.provider;
-    setLiveNote("");
-  }
-  showStreamDisplay(st);
-  if(segmentReadEnabled() && item.text){
-    /* Đọc nối tiếp đúng thứ tự đoạn; đoạn sau vẫn dịch song song lúc này */
-    st.readCount++;
-    speakText(item.text, dirMeta(st.dir).speakLang, item.cutAt, speakerReadingFor(st));
-  }
-  maybeCreateStreamEntry(st);
-}
-function maybeCreateStreamEntry(st){
-  if(!st.closed || st.entryCreated || st.delivered < st.seq || st.seq === 0) return;
-  st.entryCreated = true;
-  var translated = joinParts(st, st.parts);
-  var original = st.finalSource ||
-    st.sourceParts.join(st.dir === "listen" ? "" : " ").trim();
-  if(!translated){
-    addHistory({ dir: st.dir, original: original,
-                 error: "không dịch được các đoạn của câu này — kiểm tra mạng rồi nói lại" });
-    setStatus("⚠️ Không dịch được câu vừa rồi — kiểm tra mạng rồi nói lại.", "error");
-    return;
-  }
-  var japanese = st.dir === "listen" ? original : translated;
-  var entry = { dir: st.dir, original: original, translated: translated,
-                reading: readingFor(japanese, st.romajiParts.join(" ") || null),
-                provider: st.provider, suggestions: [], aiNote: "" };
-  if(!stream || stream === st) showLatest(entry);
-  addHistory(entry);
-  if($("chkAutoRead").checked && st.readCount < st.parts.length){
-    /* Chưa đọc theo đoạn (hoặc bật/tắt giữa câu): chỉ đọc phần chưa đọc,
-       không đọc lại phần đã phát */
-    speakText(joinParts(st, st.parts.slice(st.readCount)),
-              dirMeta(st.dir).speakLang, Date.now(), speakerReadingFor(st));
-  }
-  if(aiReady(true)){
-    /* Bản nhanh đã hiện/đọc; AI cập nhật chữ + gợi ý sau, không chặn tiếng đọc.
-       Chờ một nhịp ngắn: nếu câu tiếp theo đến ngay thì chỉ AI dịch câu mới
-       nhất, tránh gọi AI dồn dập cho từng đoạn ngắn. */
-    if(st.dir === "listen") renderReplyPending(); else hideReplyPanel();
-    if(window.__enrichTimer) clearTimeout(window.__enrichTimer);
-    window.__enrichTimer = setTimeout(function(){
-      if(conversation[conversation.length - 1] === entry) enrichEntryWithAI(entry);
-    }, 900);
-  } else if(aiEnabled() && !aiKey){
-    entry.aiNote = "Chưa dán khóa AI nên đang dịch miễn phí. Dán khóa ở nút ••• → AI Gemini để dịch thông minh + gợi ý trả lời.";
-    updateHistoryEntry(entry);
-    renderReplyPanel(entry);
-  } else if(aiEnabled() && aiKey && Date.now() < aiPausedUntil){
-    entry.aiNote = "AI đang tạm dừng sau lỗi/hết hạn mức (" + aiPauseReason + ") nên đang dịch miễn phí.";
-    updateHistoryEntry(entry);
-    renderReplyPanel(entry);
-  } else {
-    hideReplyPanel();
-  }
-}
-function flushStream(kind, finalText){
-  if(!stream) return;
-  var st = stream;
-  var sourceText = (typeof finalText === "string" && finalText) ? finalText : seg.interim;
-  var rem = streamRemainder(sourceText);
-  st.finalSource = (st.committed === "" && st.sourceParts.length)
-    ? (st.sourceParts.join(st.dir === "listen" ? "" : " ") +
-       (rem.trim() ? (st.dir === "listen" ? "" : " ") + rem.trim() : ""))
-    : sourceText;
-  st.closed = true;
-  st.closeKind = kind;
-  stream = null;
-  clearSpeculative();
-  if(commitTimer){ clearTimeout(commitTimer); commitTimer = null; }
-  if(rem.trim()) cutSegment(st, rem);
-  else maybeCreateStreamEntry(st);
-  /* Câu tiếp theo trong cùng phiên nghe: trừ phần đã chốt khỏi chữ tạm dồn */
-  seg.base = seg.fullInterim;
-  seg.interim = "";
-  seg.prevInterim = "";
-  seg.committed = "";
-  /* Giữ nguyên câu gốc vừa chốt trên màn hình để kịp đọc/hỏi lại;
-     chỉ khi câu mới bắt đầu nói chữ mới thay vào */
-  if(st.finalSource || sourceText) setLiveInterim(st.finalSource || sourceText);
-  setInterim("");
-}
-function invalidateStreams(){
-  stream = null;
-  pendingSegs = {};
-  segTranslateQueue = [];
-  segDeliverGid = segGidSeq + 1;
-  clearSpeculative();
-}
-
-/* ---- Dịch tạm phần chưa cắt: chỉ hiện chữ ngay, hủy cũ giữ mới ---- */
-function scheduleLiveTranslate(immediate){
-  if(liveTimer){ clearTimeout(liveTimer); liveTimer = null; }
-  if(!liveTranslateEnabled() || !stream) return;
-  var rem = streamRemainder(seg.interim).trim();
-  if(rem.replace(/\s/g, "").length < (effDir() === "listen" ? 2 : 3)) return;
-  if(rem === seg.provisionalSource) return;
+function commitText(text, dir, plain){
+  text = String(text || "").trim();
+  if(!text) return null;
+  var norm = normalizeForDedupe(text);
+  if(isEchoOfSpoken(norm)) return null;
   var now = Date.now();
-  if(!livePendingSince) livePendingSince = now;
-  /* Hiện dần nhưng không nhấp nháy đổi chữ quá nhanh: chờ chữ ổn định
-     tối đa 160ms, không chờ quá 420ms từ chữ đầu tiên, gửi thưa hơn */
-  var delay = immediate ? 0
-    : Math.min(140, Math.max(0, 380 - (now - livePendingSince)));
-  delay = Math.max(delay, 220 - (now - lastLiveRequestAt));
-  liveTimer = setTimeout(function(){
-    liveTimer = null;
-    livePendingSince = 0;
-    if(liveTranslateEnabled() && stream){
-      var r = streamRemainder(seg.interim).trim();
-      if(r && r !== seg.provisionalSource) requestSpeculative(r);
-    }
-  }, Math.max(0, delay));
+  /* Chống trùng chỉ chặn đúng câu vừa chốt bị gửi lại (Safari gửi final sau
+     khi đã chốt bằng ngừng nói). Câu mới khác nội dung luôn được nhận. */
+  if(norm && norm === lastCommittedNorm && now - lastCommittedAt < 2500) return null;
+  if(lastCommittedText && now - lastCommittedAt < 4000 &&
+     text.indexOf(lastCommittedText) === 0){
+    var rest = text.slice(lastCommittedText.length).replace(/^[\s、。！？!?.,…·:;]+/, "").trim();
+    if(!rest) return null;
+    text = rest;
+    norm = normalizeForDedupe(text);
+  }
+  lastCommittedText = text;
+  lastCommittedNorm = norm;
+  lastCommittedAt = now;
+  setLiveInterim(text); /* giữ câu gốc trên màn hình tới khi câu sau bắt đầu */
+  var entry = enqueue(text, dir);
+  if(entry && !plain && mode === "auto" && dir === autoDir){
+    entry.autoTurn = true;
+    pauseMicForSpeech();
+  }
+  return entry;
 }
-function requestSpeculative(src){
-  var st = stream;
-  if(!st || !src) return;
-  var seq = ++liveSeq;
-  lastLiveRequestAt = Date.now();
-  if(liveAbort){ try{ liveAbort.abort(); }catch(e){} liveAbort = null; }
-  var ctrl = ("AbortController" in window) ? new AbortController() : null;
-  liveAbort = ctrl;
-  var meta = dirMeta(st.dir);
-  var cached = translateCache.get(meta.sl + "|" + meta.tl + "|" + src);
-  var promise = cached ? Promise.resolve(cached)
-    : translateGoogle(src, meta.sl, meta.tl,
-        { timeout: 3000, signal: ctrl ? ctrl.signal : null });
-  promise.then(function(res){
-    if(seq !== liveSeq || stream !== st) return;
-    cacheSet(meta.sl + "|" + meta.tl + "|" + src, res);
-    var rem = streamRemainder(seg.interim).trim();
-    if(rem !== src && rem.indexOf(src) !== 0) return;
-    seg.provisionalSource = src;
-    seg.provisionalText = res.text;
-    seg.provisionalRomaji = res.romaji;
-    showStreamDisplay(st);
-    setLiveNote("");
-  }).catch(function(e){
-    if(seq !== liveSeq) return;
-    if(e && /abort/i.test(e.message || "")) return;
-    if(!st.parts.length)
-      setLiveNote("Dịch kèm theo đang chậm hoặc lỗi mạng — máy vẫn dịch từng đoạn khi cắt/chốt.");
-  });
+function commitInterimPlain(){
+  /* Chuyển tab giữa câu: chốt nốt phần đang nói dở, không mất chữ */
+  clearSilenceTimer();
+  if(interimText && interimText.trim().length >= 2)
+    commitText(interimText, interimDir || effDir(), true);
+  interimText = "";
 }
 
-/* ---- Chốt phần còn lại khi ngừng nói một nhịp ngắn ---- */
-function scheduleCommit(fast){
-  if(commitTimer) clearTimeout(commitTimer);
-  if(!seg.interim) return;
-  /* Chờ ngừng nói rõ ràng mới chốt câu (trước đây 140–420ms nên câu bị
-     chốt/xóa quá nhanh, chưa kịp nghe hết đã mất đoạn hội thoại) */
-  var delay = fast ? 500
-    : (/[。！？.!?…]$/.test(seg.interim) ? 450 : (effDir() === "speak" ? 850 : 950));
-  commitTimer = setTimeout(function(){
-    commitTimer = null;
-    if(mode) checkpointCommit();
+/* ---- Vòng đời phiên nghe ---- */
+function scheduleRestart(delay){
+  if(recRestartTimer || !wantListening || !mode || micPaused) return;
+  if(Date.now() - recStartedAt < 350 && !recGotResult) rapidEndCount++;
+  else rapidEndCount = 0;
+  if(rapidEndCount > 4) delay = Math.max(delay, 600); /* tối đa 0,6s, không bỏ cuộc */
+  recRestartTimer = setTimeout(function(){
+    recRestartTimer = null;
+    startRecognition();
   }, delay);
 }
-function checkpointCommit(){
-  if(!mode || !seg.interim) return;
-  if(liveTranslateEnabled()){
-    flushStream("silence");
-    return;
-  }
-  /* Tắt dịch kèm theo: dịch cả câu khi chốt như trước */
-  if(effDir() === "speak"){
-    var rem = stripCommitted(seg.interim);
-    seg.committed = seg.interim;
-    if(rem.trim().length >= 2) enqueue(rem, "speak", Date.now());
-    return;
-  }
-  var text = seg.interim;
-  seg.base = seg.fullInterim;
-  seg.interim = "";
-  seg.prevInterim = "";
-  setLiveInterim(text); /* giữ câu gốc trên màn hình, không xóa ngay */
-  enqueue(text, "listen", Date.now());
-}
-function flushSegment(){
-  /* Safari ngắt giữa chừng: cắt nốt phần đang nói dở để không mất câu */
-  if(!mode) return;
-  if(liveTranslateEnabled()){
-    if(stream && (seg.interim || stream.seq)) flushStream("session");
-  } else if(seg.interim){
-    checkpointCommit();
-  }
-}
-function flushHistoryOnly(){
-  /* Dừng/đổi chế độ: lưu nốt phần đoạn đã dịch xong vào lịch sử, hủy phần chờ */
-  if(stream && stream.parts.length && !stream.entryCreated){
-    var st = stream;
-    st.closed = true;
-    st.closeKind = "switch";
-    st.entryCreated = true;
-    var translated = joinParts(st, st.parts);
-    var original = st.sourceParts.join(st.dir === "listen" ? "" : " ").trim();
-    if(translated){
-      var entry = { dir: st.dir, original: original, translated: translated,
-                    reading: readingFor(st.dir === "listen" ? original : translated,
-                                        st.romajiParts.join(" ") || null),
-                    provider: (st.provider || "") + " · bản theo đoạn" };
-      showLatest(entry);
-      addHistory(entry);
-    }
-  }
-  invalidateStreams();
-}
-
-/* ---- Nhận chữ từ trình duyệt ---- */
-function isEchoOfSpoken(norm){
-  if(!norm || !lastSpokenEcho.norm) return false;
-  if(Date.now() - lastSpokenEcho.at > 8000) return false;
-  return norm === lastSpokenEcho.norm ||
-         (lastSpokenEcho.norm.length >= 8 && norm.indexOf(lastSpokenEcho.norm) >= 0);
-}
-function adoptSession(gen){
-  /* Phiên nghe mới (Safari vừa ngắt/tạm ngừng rồi bật lại): chốt nốt câu dở
-     của phiên cũ rồi bỏ trạng thái cũ để không trừ nhầm chữ câu mới */
-  if(gen && seg.sessionGen !== gen){
-    if(stream) flushStream("session");
-    resetSegment(false);
-    seg.sessionGen = gen;
-    /* Không xóa bản dịch của câu trước khi phiên nghe tự bật lại */
-  }
-}
-function absorbEcho(full){
-  /* Đang đọc ra loa: bỏ qua chữ nhận được (tiếng vọng + tiếng nói chồng lúc
-     đọc), mốc trừ chữ dời theo để câu sau khi đọc xong bắt đầu sạch.
-     Các đoạn đã cắt của câu hiện tại giữ nguyên, không dịch/đọc lại. */
-  seg.base = full;
-  seg.fullInterim = full;
-  seg.interim = "";
-  seg.prevInterim = "";
-  if(stream){ stream.committed = ""; stream.remainderSince = 0; }
-  clearSpeculative();
-  /* Đang đọc ra loa: giữ nguyên chữ trên màn hình để kịp nghe/đọc hết */
-  setInterim("");
-}
-function handleInterim(full, gen){
-  full = String(full || "").trim();
-  if(!full || !mode) return;
-  if(echoGuarded()){ absorbEcho(full); return; }
-  adoptSession(gen);
-  seg.fullInterim = full;
-  var text = stripBase(full);
-  if(!text) return;
-  var changed = text !== seg.interim;
-  var prev = seg.interim;
-  seg.prevInterim = prev;
-  seg.interim = text;
-  seg.lastChangeAt = Date.now();
-  setLiveInterim(text);
-  setInterim(effDir() === "speak" ? "… " + text : "");
-  if(changed) pulseMicSignal(0.88);
-  if(!changed) return;
-  if(liveTranslateEnabled()){
-    var st = ensureStream();
-    var now = Date.now();
-    if(streamRemainder(text).trim() && !st.remainderSince) st.remainderSince = now;
-    /* Phần chữ đã ổn định: phần chung của chữ tạm lần trước và lần này,
-       trừ phần đã cắt thành đoạn */
-    var stableLen = Math.max(0, commonPrefixLen(prev, text) - st.committed.length);
-    var guard = 0;
-    while(guard++ < 6){
-      var rem = streamRemainder(seg.interim);
-      if(!rem.trim()) break;
-      var cut = findCut(rem, st.dir, stableLen);
-      if(!cut && st.remainderSince && now - st.remainderSince > 4500 &&
-         rem.trim().length >= (st.dir === "listen" ? 8 : 18)){
-        cut = forceCutLen(rem, st.dir); /* nói liên tục lâu: cắt đoạn ngay */
-      }
-      if(!cut) break;
-      cutSegment(st, rem.slice(0, cut));
-      stableLen = Math.max(0, stableLen - cut);
-      st.remainderSince = streamRemainder(seg.interim).trim() ? now : 0;
-    }
-    scheduleLiveTranslate(false);
-  }
-  scheduleCommit(false);
-}
-function handleFinal(full, gen){
-  full = String(full || "").trim();
-  if(!full || !mode) return;
-  if(echoGuarded()){ absorbEcho(full); return; }
-  adoptSession(gen);
-  var text = stripBase(full);
-  var norm = normalizeForDedupe(text);
-  var now = Date.now();
-  if(isEchoOfSpoken(norm)) return; /* tiếng đọc của chính app vọng vào micro */
-  if(!text) return;
-  /* Câu chốt bị gửi trùng sau khi tự bật nghe lại: bỏ qua */
-  if(!seg.interim && !(stream && stream.seq) &&
-     norm && norm === lastFinalNorm && now - lastFinalAt < 1500) return;
-  lastFinalNorm = norm;
-  lastFinalAt = now;
-  seg.fullInterim = full;
-  seg.interim = text;
-  if(liveTranslateEnabled()){
-    ensureStream();
-    flushStream("final", text);
-  } else if(effDir() === "listen"){
-    seg.base = full;
-    seg.interim = "";
-    seg.prevInterim = "";
-    setLiveInterim(text); /* giữ câu gốc trên màn hình */
-    setInterim("");
-    enqueue(text, "listen", now);
-  } else {
-    var rem = stripCommitted(text);
-    resetSegment(false);
-    setLiveInterim(text); /* giữ câu gốc trên màn hình */
-    setInterim("");
-    if(rem) enqueue(rem, "speak", now);
-  }
-}
-
-/* ---- Vòng đời nhận diện: đúng cách bản cũ chạy ổn ----
-   - Chỉ bật nghe từ chạm của người dùng (tab/nút bắt đầu), start ngay trong chạm.
-   - Chuyển chế độ: stop() phiên cũ, nghỉ 150ms, tạo phiên MỚI start.
-   - Safari tự ngắt (onend): bật lại ngay sau 30ms, không chờ đợi phức tạp.
-   - Trực tiếp: chỉ đổi chiều khi phiên im lặng kết thúc tự nhiên sau >=2,8 giây
-     không bắt được chữ nào (và công tắc tự động đang bật). Không đảo chiều
-     giữa chừng, không abort() trừ khi phiên treo hẳn (chó canh như bản cũ). */
-function buildRecognition(gen){
+function startRecognition(){
+  if(!mode || !wantListening || micPaused || recRunning || !SR) return;
+  var waitStop = recStoppingUntil - Date.now();
+  if(waitStop > 0){ scheduleRestart(waitStop + 30); return; }
+  if(recRestartTimer){ clearTimeout(recRestartTimer); recRestartTimer = null; }
+  var dir = effDir();
+  var session = ++recSessionId;
   var rec = new SR();
+  recognition = rec;
+  rec.lang = dir === "listen" ? "ja-JP" : "vi-VN";
   rec.interimResults = true;
   rec.continuous = true;
   rec.maxAlternatives = 1;
-  rec.lang = effDir() === "listen" ? "ja-JP" : "vi-VN";
   rec.onstart = function(){
-    if(gen !== recGen) return;
-    recStarted = true;
-    audioCaptureRetries = 0;
-    lastRecEventAt = Date.now();
+    if(session !== recSessionId) return;
+    pulseMicSignal(0.45);
+    updateListeningStatus();
   };
-  rec.onaudiostart = function(){
-    if(gen !== recGen) return;
-    lastRecEventAt = Date.now();
-    pulseMicSignal(0.45); /* nhấp nhẹ: micro vừa mở thật */
-  };
-  rec.onsoundstart = function(){
-    if(gen !== recGen) return;
-    lastRecEventAt = Date.now();
-    pulseMicSignal(0.8);
-  };
-  rec.onsoundend = function(){
-    if(gen !== recGen) return;
-    lastRecEventAt = Date.now();
-    decayMicSignal();
-  };
-  rec.onspeechstart = function(){
-    if(gen !== recGen) return;
-    lastRecEventAt = Date.now();
-    pulseMicSignal(0.92);
-  };
-  rec.onspeechend = function(){
-    if(gen !== recGen) return;
-    lastRecEventAt = Date.now();
-    decayMicSignal();
-    if(seg.interim){ scheduleLiveTranslate(true); scheduleCommit(true); }
-  };
+  rec.onaudiostart = function(){ if(session === recSessionId) pulseMicSignal(0.5); };
+  rec.onsoundstart = function(){ if(session === recSessionId) pulseMicSignal(0.82); };
+  rec.onspeechstart = function(){ if(session === recSessionId) pulseMicSignal(0.92); };
+  rec.onsoundend = function(){ if(session === recSessionId) decayMicSignal(); };
+  rec.onspeechend = function(){ if(session === recSessionId) decayMicSignal(); };
   rec.onresult = function(ev){
-    if(gen !== recGen || !mode) return;
-    lastRecEventAt = Date.now();
+    if(session !== recSessionId || !mode || micPaused) return;
+    recGotResult = true;
+    rapidEndCount = 0;
     pulseMicSignal(0.95);
-    recHadResult = true;
-    rapidEnds = [];
-    networkErrors = [];
-    audioCaptureRetries = 0;
-    var interim = "";
+    var interimParts = [];
     for(var i = ev.resultIndex; i < ev.results.length; i++){
       var r = ev.results[i];
       var t = r[0] && r[0].transcript ? r[0].transcript.trim() : "";
       if(!t) continue;
-      if(r.isFinal) handleFinal(t, gen);
-      else interim += t;
+      if(r.isFinal) onFinal(t, dir);
+      else interimParts.push(t);
     }
-    if(interim) handleInterim(interim, gen);
+    if(interimParts.length)
+      onInterim(interimParts.join(dir === "listen" ? "" : " "), dir);
   };
   rec.onerror = function(ev){
-    if(gen !== recGen) return;
+    if(session !== recSessionId) return;
     var err = ev.error || "";
-    lastRecEventAt = Date.now();
-    if(err === "no-speech" || err === "aborted"){ decayMicSignal(); return; } /* onend sẽ tự bật lại ngay */
     if(err === "not-allowed" || err === "service-not-allowed"){
-      var mNotAllowed = mode;
+      var m1 = mode;
       stopMode(true);
-      showActivate(mNotAllowed, "👆 Chạm để thử bật micro lại");
-      setStatus("⚠️ Chưa được cấp quyền micro (hoặc Safari chặn nhận diện). Bấm nút AA trên thanh địa chỉ → Cài đặt trang web → Micro → Cho phép, rồi chạm nút bật lại bên dưới. Trong lúc chờ, dùng phần gõ chữ trong nút •••.", "error");
-    } else if(err === "audio-capture"){
-      if(micStream && !meterDisabledForSession){
-        disableMeterForSession();
-        pendingRestartDelay = 300;
-        setStatus("Đo mức micro xung đột với nhận diện — đã chuyển thanh mức sang tín hiệu nhận diện, đang nghe lại…", "working");
-      } else if(audioCaptureRetries < 3){
-        /* Vừa rời Camera/chuyển tab, thiết bị đôi khi chưa nhả kịp:
-           chờ một nhịp rồi tự nghe lại, chưa bắt người dùng chạm lại */
-        audioCaptureRetries++;
-        pendingRestartDelay = 500 * audioCaptureRetries;
-        setStatus("Micro chưa sẵn sàng — đang tự bật nghe lại…", "working");
-      } else {
-        var mCapture = mode;
-        stopMode(true);
-        showActivate(mCapture, "👆 Chạm để thử bật micro lại");
-        setStatus("⚠️ Không tìm thấy micro. Kiểm tra tai nghe/micro rồi chạm nút bật lại bên dưới.", "error");
-      }
-    } else if(err === "network"){
-      var now = Date.now();
-      networkErrors = networkErrors.filter(function(t){ return now - t < 30000; });
-      networkErrors.push(now);
-      pendingRestartDelay = Math.min(3000, 700 * networkErrors.length);
-      setStatus(networkErrors.length > 4
-        ? "⚠️ Nhận diện cần mạng mà mạng đang lỗi — máy vẫn tự thử nghe lại, kiểm tra kết nối giúp nhé."
-        : "⚠️ Mạng nhận diện chập chờn — đang tự nghe lại…", "working");
+      showActivate(m1, "👆 Chạm để thử bật micro lại");
+      setStatus("⚠️ Chưa được cấp quyền micro (hoặc Safari chặn nhận diện). Bấm nút AA trên thanh địa chỉ → Cài đặt trang web → Micro → Cho phép, rồi chạm nút bật lại. Trong lúc chờ, dùng phần gõ chữ trong nút •••.", "error");
     } else if(err === "language-not-supported"){
       stopMode(true);
-      setStatus("⚠️ Trình duyệt này không hỗ trợ nhận diện ngôn ngữ vừa chọn. Hãy dùng Safari/Chrome mới nhất hoặc gõ chữ để dịch.", "error");
+      setStatus("⚠️ Trình duyệt này không hỗ trợ nhận diện ngôn ngữ vừa chọn. Hãy dùng Safari mới nhất hoặc gõ chữ để dịch.", "error");
+    } else if(err === "network"){
+      pendingRestartDelay = 700;
+      setStatus("⚠️ Mạng nhận diện chập chờn — máy tự nghe lại, kiểm tra kết nối giúp nhé.", "working");
+    } else if(err === "audio-capture"){
+      pendingRestartDelay = 500;
+      setStatus("Micro chưa sẵn sàng — đang tự bật nghe lại…", "working");
     }
+    /* no-speech / aborted: onend ngay sau sẽ tự bật lại, không báo lỗi */
   };
   rec.onend = function(){
-    if(gen !== recGen) return;
+    if(session !== recSessionId) return;
     recRunning = false;
-    recStarted = false;
-    if(!mode || intentionalPause) return;
-    flushSegment();
-    if(mode === "auto" && autoFlipEnabled && !recHadResult &&
-       Date.now() - recStartAt >= 2500){
-      /* Im lặng đủ lâu ở chiều này: luân phiên sang ngôn ngữ còn lại */
-      autoDir = autoDir === "listen" ? "speak" : "listen";
-      resetSegment(false);
-      /* Đổi chiều vì im lặng: giữ bản dịch trước + hội thoại gần đây,
-         chỉ đổi dòng chờ sang ngôn ngữ sắp nghe */
-      updateLiveLabels();
-      setLiveInterim("");
-      setStatus(listeningStatusText(mode), "listening");
-    }
-    scheduleRestart();
+    if(recognition === rec) recognition = null;
+    decayMicSignal();
+    if(!wantListening || !mode || micPaused) return;
+    var delay = pendingRestartDelay != null ? pendingRestartDelay : 120;
+    pendingRestartDelay = null;
+    scheduleRestart(delay);
   };
-  return rec;
-}
-function scheduleRestart(){
-  if(restartTimer || !mode || intentionalPause) return;
-  var now = Date.now();
-  if(recStartAt && now - recStartAt > 3500) rapidEnds = [];
-  rapidEnds = rapidEnds.filter(function(t){ return now - t < 15000; });
-  rapidEnds.push(now);
-  if(rapidEnds.length >= 4 && micStream && !meterDisabledForSession) disableMeterForSession();
-  var delay = pendingRestartDelay != null ? pendingRestartDelay : 40;
-  pendingRestartDelay = null;
-  if(delay <= 40 && rapidEnds.length > 3){
-    /* Safari ngắt phiên liên tục lúc im lặng: bật lại thưa dần tối đa ~1,8 giây
-       nhưng KHÔNG bỏ cuộc bắt chạm lại — có tiếng nói là bắt ngay phiên kế */
-    delay = Math.min(1800, 200 * Math.pow(2, rapidEnds.length - 4));
-    if(rapidEnds.length === 7)
-      setStatus("Safari đang ngắt nghe lúc im lặng — máy tự bật lại liên tục, cứ nói bình thường.", "working");
-  }
-  restartTimer = setTimeout(function(){
-    restartTimer = null;
-    if(mode && !intentionalPause) startRecognition();
-  }, delay);
-}
-function startRecognition(){
-  if(!mode || recRunning || intentionalPause) return;
-  if(stoppingRec && Date.now() - stoppingSince < 900){
-    /* Phiên cũ chưa stop xong hẳn: start chồng lúc này là nguyên nhân
-       mất mic khi chuyển tab nhanh. Chờ onend của phiên cũ (hoặc tối đa
-       900ms) rồi mới start phiên mới. */
-    if(!restartTimer){
-      restartTimer = setTimeout(function(){
-        restartTimer = null;
-        if(mode && !intentionalPause) startRecognition();
-      }, 130);
-    }
-    return;
-  }
-  stoppingRec = null;
-  if(restartTimer){ clearTimeout(restartTimer); restartTimer = null; }
-  var gen = ++recGen;
-  recognition = buildRecognition(gen);
   recRunning = true;
-  recStarted = false;
-  recHadResult = false;
-  recStartAt = Date.now();
-  lastRecEventAt = recStartAt;
+  recStartedAt = Date.now();
+  recGotResult = false;
   try{
-    recognition.start();
+    rec.start();
   }catch(e){
     recRunning = false;
-    pendingRestartDelay = 250;
-    scheduleRestart();
+    if(recognition === rec) recognition = null;
+    scheduleRestart(350);
   }
 }
-function stopRecognitionSession(){
-  intentionalPause = true;
-  intentionalPauseSince = Date.now();
-  recGen++; /* bỏ qua sự kiện của phiên cũ */
+function stopRecognition(){
+  recSessionId++; /* bỏ qua mọi sự kiện của phiên cũ */
+  if(recRestartTimer){ clearTimeout(recRestartTimer); recRestartTimer = null; }
   if(recognition && recRunning){
-    var old = recognition;
-    stoppingRec = old;
-    stoppingSince = Date.now();
-    old.onend = function(){
-      if(stoppingRec === old) stoppingRec = null;
+    var rec = recognition;
+    recognition = null;
+    recRunning = false;
+    recStoppingUntil = Date.now() + 350;
+    rec.onresult = null; rec.onerror = null;
+    rec.onstart = null; rec.onaudiostart = null;
+    rec.onsoundstart = null; rec.onspeechstart = null;
+    rec.onsoundend = null; rec.onspeechend = null;
+    rec.onend = function(){
+      recStoppingUntil = 0;
+      if(wantListening && mode && !micPaused) startRecognition();
     };
-    old.onerror = function(){};
-    old.onresult = function(){};
-    try{ old.stop(); }catch(e){ if(stoppingRec === old) stoppingRec = null; }
-  } else if(!stoppingRec || Date.now() - stoppingSince >= 900) {
-    stoppingRec = null;
+    try{ rec.stop(); }catch(e){ recStoppingUntil = 0; }
+  } else {
+    recognition = null;
+    recRunning = false;
   }
-  recRunning = false;
-  recStarted = false;
 }
-function pauseRecognition(){
-  if(restartTimer){ clearTimeout(restartTimer); restartTimer = null; }
-  /* Giữ lại phần đang nói dở trước khi tạm ngừng nghe để phát tiếng */
-  flushSegment();
-  stopRecognitionSession();
+function pauseMicForSpeech(){
+  if(micPaused) return;
+  micPaused = true;
+  clearSilenceTimer();
+  interimText = "";
+  stopRecognition();
+  setMicLabel("paused", "🔊 Đang phát tiếng — xong là tự nghe tiếp");
+  setStatus("🔊 Đang dịch và phát tiếng — xong là tự nghe tiếp, không cần bấm.", "working");
 }
-var resumeTimer = null;
-function maybeResumeRecognition(){
-  if(!mode) return;
-  if(!processing && !queue.length && !ttsBusy()){
-    intentionalPause = false;
+function resumeMicAfterSpeech(){
+  micPaused = false;
+  if(mode && wantListening){
+    startRecognition(); /* bật nghe lại ngay, không chờ chạm */
+    updateListeningStatus();
+  }
+}
+/* Chó canh nhẹ: phiên nghe chết mà không có onend thì bật lại; tiếng đọc bị
+   Safari tạm dừng thì gỡ. Không abort phiên đang chạy. */
+setInterval(function(){
+  if("speechSynthesis" in window && ttsBusy()){
+    try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
+  }
+  if(mode && wantListening && !micPaused && !recRunning && !recRestartTimer)
     startRecognition();
-    return;
-  }
-  /* Đang bận dịch/đọc: hẹn kiểm tra lại để micro không kẹt ở tạm nghỉ
-     khi việc cuối cùng xong mà không ai gọi nghe lại nữa */
-  if(intentionalPause && !resumeTimer){
-    resumeTimer = setTimeout(function(){
-      resumeTimer = null;
-      maybeResumeRecognition();
-    }, 600);
-  }
-}
+}, 1000);
+
 function showActivate(retry, label){
   retryMode = retry || "listen";
   var act = $("btnActivate");
@@ -2899,46 +2120,8 @@ function showActivate(retry, label){
     act.hidden = false;
   }
 }
-/* Chó canh: phiên nghe treo, tạm ngừng bị kẹt, hay tiếng đọc bị Safari
-   tạm dừng đều tự gỡ — không để micro/loa chết lặng phải chạm lại. */
-setInterval(function(){
-  if("speechSynthesis" in window && ttsBusy()){
-    try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
-  }
-  if(!mode) return;
-  var now = Date.now();
-  if(intentionalPause){
-    /* Tạm ngừng để đọc mà việc đọc/dịch đã xong từ lâu vẫn chưa nghe lại:
-       tự nghe lại thay vì kẹt micro */
-    if(now - intentionalPauseSince > 6000 && !processing &&
-       !queue.length && !ttsBusy()){
-      intentionalPause = false;
-      startRecognition();
-    }
-    return;
-  }
-  if(recRunning && !recStarted && now - recStartAt > 3000){
-    recGen++;
-    try{ recognition.abort(); }catch(e){}
-    recRunning = false;
-    pendingRestartDelay = 300;
-    scheduleRestart();
-  } else if(recRunning && recStarted && now - lastRecEventAt > 25000 && !seg.interim){
-    flushSegment();
-    recGen++;
-    try{ recognition.abort(); }catch(e){}
-    recRunning = false;
-    pendingRestartDelay = 300;
-    scheduleRestart();
-  } else if(!recRunning && !restartTimer){
-    startRecognition();
-  }
-}, 1000);
-
 var currentView = "main"; /* main | camera | more */
 function showView(v){
-  /* Rời màn hình Camera bằng bất kỳ đường nào cũng phải tắt luồng camera:
-     luồng còn sống sẽ giữ thiết bị và làm phiên micro kế tiếp không bắt tiếng */
   if(v !== "camera" && currentView === "camera" &&
      typeof stopCamera === "function") stopCamera();
   currentView = v;
@@ -2960,92 +2143,69 @@ function updateModeButtons(){
   bs.setAttribute("aria-pressed", onMain && mode === "speak" ? "true" : "false");
   bc.setAttribute("aria-pressed", currentView === "camera" ? "true" : "false");
 }
-/* Bật một chế độ nghe: chạm tab là start ngay trong chạm (lần đầu Safari
-   cấp quyền từ chạm này); chuyển chế độ thì stop phiên cũ, chờ phiên cũ
-   nhả micro rồi start phiên MỚI — chỉ lần chạm mới nhất mới được start,
-   chạm tab liên tục không start chồng. Bấm lại đúng tab đang chạy =
-   khởi động lại phiên nghe sạch (không nút dừng; muốn tắt hẳn đóng tab).
-   Chuyển tab KHÔNG xóa câu/bản dịch trước: vẫn ở trên màn hình và trong
-   Hội thoại gần đây tới khi câu mới tới. */
+/* Bật chế độ nghe. Bấm lại đúng tab đang chạy: không làm gì ngoài bảo đảm
+   micro đang chạy. Chuyển tab cùng chiều nghe: giữ nguyên phiên micro.
+   Đổi chiều: chốt nốt câu dở, dừng phiên cũ, start phiên mới ngay.
+   Hàng đợi dịch/đọc và hội thoại không bị hủy khi chuyển tab. */
 function startMode(m){
   primeTTS();
   if(!SR){
     setStatus("⚠️ Trình duyệt này không hỗ trợ nhận diện giọng nói. Trên iPhone hãy mở bằng Safari mới nhất; tạm thời dùng phần gõ chữ và Camera để dịch + đọc.", "error");
     return;
   }
-  var token = ++modeStartToken;
-  var act = $("btnActivate"); if(act) act.hidden = true;
   if(typeof stopCamera === "function" && camStream) stopCamera();
   if(currentView !== "main") showView("main");
-  var switching = !!mode;
-  if(window.__enrichTimer){ clearTimeout(window.__enrichTimer); window.__enrichTimer = null; }
-  if(resumeTimer){ clearTimeout(resumeTimer); resumeTimer = null; }
-  if(switching){
-    flushHistoryOnly();
-    queue = [];
-    queueGen++;
-    finalizeGen++;
-    stopSpeaking();
-    stopRecognitionSession();
+  var act = $("btnActivate"); if(act) act.hidden = true;
+  if(mode === m && wantListening){
+    if(!micPaused && !recRunning) startRecognition();
+    updateModeButtons();
+    updateListeningStatus();
+    return;
   }
+  var prevDir = effDir();
+  if(mode) commitInterimPlain();
   if(m === "auto" && (mode === "listen" || mode === "speak")) autoDir = mode;
   mode = m;
-  rapidEnds = [];
-  networkErrors = [];
-  audioCaptureRetries = 0;
-  resetSegment(false);
+  wantListening = true;
+  micPaused = false;
+  rapidEndCount = 0;
+  pendingRestartDelay = null;
+  var autoRow = $("autoRow"); if(autoRow) autoRow.hidden = m !== "auto";
+  updateModeButtons();
+  updateLiveLabels();
   setLiveInterim("");
   setLiveNote("");
   setInterim("");
-  hideReplyPanel();
-  /* Giữ bản dịch trước thêm một nhịp để kịp đọc hết trước khi câu mới thay */
-  if(currentProvisionalText)
-    displayHoldUntil = Math.max(displayHoldUntil, Date.now() + 2000);
-  updateModeButtons();
-  updateLiveLabels();
-  var autoRow = $("autoRow"); if(autoRow) autoRow.hidden = m !== "auto";
+  if(m === "speak") hideReplyPanel();
   requestWakeLock();
   warmTranslate();
-  startMicMeter();
-  if(switching){
-    intentionalPause = true;
-    intentionalPauseSince = Date.now();
-    setTimeout(function(){
-      if(token !== modeStartToken || mode !== m) return;
-      intentionalPause = false;
-      startRecognition();
-    }, 220);
-  } else {
-    intentionalPause = false;
-    startRecognition();
+  startMeter();
+  if(recRunning && prevDir === effDir()){
+    /* Cùng chiều nghe: phiên micro đang chạy giữ nguyên, không mất tiếng */
+    setStatus(listeningStatusText(m), "listening");
+    return;
   }
+  stopRecognition();
+  startRecognition();
   setStatus(listeningStatusText(m), "listening");
 }
-/* Tắt nghe nội bộ (lỗi quyền, mở máy ảnh…): giải phóng sạch để lần bật sau
-   hoạt động như lần đầu, nhưng giữ nguyên câu + bản dịch trên màn hình.
-   Không có nút dừng trên giao diện. */
+/* Tắt nghe nội bộ (lỗi quyền, mở máy ảnh): giữ nguyên câu + bản dịch trên
+   màn hình và hàng đợi dịch. Không có nút dừng trên giao diện. */
 function stopMode(keepStatus){
-  modeStartToken++;
-  if(window.__enrichTimer){ clearTimeout(window.__enrichTimer); window.__enrichTimer = null; }
-  if(resumeTimer){ clearTimeout(resumeTimer); resumeTimer = null; }
-  if(mode) flushHistoryOnly();
+  wantListening = false;
+  micPaused = false;
   mode = null;
-  finalizeGen++;
-  liveSeq++;
-  if(liveAbort){ try{ liveAbort.abort(); }catch(e){} liveAbort = null; }
-  if(restartTimer){ clearTimeout(restartTimer); restartTimer = null; }
-  stopRecognitionSession();
-  intentionalPause = false;
+  clearSilenceTimer();
+  interimText = "";
+  stopRecognition();
   releaseWakeLock();
-  stopMicMeter();
-  meterDisabledForSession = false;
-  resetSegment(false);
+  stopMeter();
   updateModeButtons();
   updateLiveLabels();
   var autoRow = $("autoRow"); if(autoRow) autoRow.hidden = true;
   setInterim("");
   updateWakeInfo();
-  if(!keepStatus && !processing)
+  if(!keepStatus)
     setStatus("Đã tắt nghe. Chạm tab NGHE, NÓI hoặc Trực tiếp để nghe dịch tiếp.", "");
 }
 
@@ -3057,12 +2217,18 @@ $("btnActivate").addEventListener("click", function(){ startMode(retryMode || "l
 $("chkAutoFlip").addEventListener("change", function(){
   /* Chỉ đổi cờ, không đụng phiên micro đang chạy */
   autoFlipEnabled = this.checked;
-  if(mode === "auto" && !processing) setStatus(listeningStatusText(mode), "listening");
+  if(mode === "auto") updateListeningStatus();
 });
 $("btnSwap").addEventListener("click", function(){
   if(mode === "auto"){
+    if(micPaused) return; /* đang phát tiếng: đọc xong máy tự đổi chiều */
+    commitInterimPlain();
     autoDir = autoDir === "listen" ? "speak" : "listen";
-    startMode("auto");
+    updateLiveLabels();
+    setLiveInterim("");
+    stopRecognition();
+    startRecognition();
+    setStatus(listeningStatusText(mode), "listening");
   }
   else if(mode === "listen") startMode("speak");
   else if(mode === "speak") startMode("listen");
@@ -3083,27 +2249,8 @@ $("recentList").addEventListener("scroll", function(){
   if(this.scrollHeight - this.scrollTop - this.clientHeight < 70)
     $("btnRecentNew").hidden = true;
 });
-function updateLiveReadToggleState(){
-  $("chkLiveRead").disabled = !$("chkLiveTranslate").checked;
-}
-$("chkLiveTranslate").addEventListener("change", function(){
-  updateLiveReadToggleState();
-  if(!this.checked){
-    /* Chốt nốt câu đang nói dở theo đoạn để không dịch/đọc trùng cả câu */
-    if(stream && (seg.interim || stream.seq)) flushStream("toggle");
-    else flushHistoryOnly();
-    setLiveNote("Đã tắt dịch kèm theo — máy dịch cả câu khi chốt.");
-  } else {
-    setLiveNote("");
-    if(mode && seg.interim){ ensureStream(); scheduleLiveTranslate(true); }
-  }
-  if(mode && !processing) setStatus(listeningStatusText(mode), "listening");
-});
-$("chkLiveRead").addEventListener("change", function(){
-  if(mode && !processing) setStatus(listeningStatusText(mode), "listening");
-});
 $("chkAutoRead").addEventListener("change", function(){
-  if(mode && !processing) setStatus(listeningStatusText(mode), "listening");
+  updateListeningStatus();
 });
 /* ---- AI Gemini: khóa, công tắc, tóm tắt ---- */
 $("chkAI").addEventListener("change", function(){
@@ -3196,7 +2343,7 @@ $("btnSummarize").addEventListener("click", function(){
     $("geminiKeyInput").focus();
     return;
   }
-  var items = conversation.filter(function(e){ return e && !e.error; }).slice(-50);
+  var items = conversation.filter(function(e){ return e && !e.error && e.translated; }).slice(-50);
   if(!items.length){
     showSummaryBox("Chưa có hội thoại nào trong phiên này để tóm tắt. Nghe/nói hoặc gõ dịch vài câu trước đã nhé.");
     return;
@@ -3276,6 +2423,8 @@ $("btnClearHist").addEventListener("click", function(){
   $("recentList").innerHTML = "";
   $("recentPanel").hidden = true;
   $("btnRecentNew").hidden = true;
+  queue.forEach(function(e){ e.cancelled = true; });
+  queue = [];
   conversation = [];
   aiGen++;
   if(window.__enrichTimer){ clearTimeout(window.__enrichTimer); window.__enrichTimer = null; }
@@ -3296,12 +2445,7 @@ $("btnCopyLatest").addEventListener("click", function(ev){
 function recoverMicAfterReturn(){
   if(!mode) return;
   requestWakeLock();
-  if(micCtx && micCtx.resume) micCtx.resume();
-  if(intentionalPause){
-    if(!processing && !queue.length && !ttsBusy()) maybeResumeRecognition();
-    return;
-  }
-  if(!recRunning && !restartTimer) startRecognition();
+  if(wantListening && !micPaused && !recRunning) startRecognition();
 }
 document.addEventListener("visibilitychange", function(){
   if(document.visibilityState === "hidden" && typeof stopCamera === "function") stopCamera();
@@ -3871,7 +3015,6 @@ function buildStandaloneHTML(){
   var ais = clone.querySelector("#aiSummaryState"); if(ais) ais.textContent = "";
   /* Khung nghe trực tiếp + cài đặt về mặc định */
   var lt2 = clone.querySelector("#liveTitle"); if(lt2) lt2.textContent = "NGHE · Nhật → Việt";
-  var lat = clone.querySelector("#latencyInfo"); if(lat) lat.textContent = "";
   var mf = clone.querySelector("#micFill");
   if(mf){ mf.style.width = "0%"; mf.removeAttribute("style"); }
   var ml = clone.querySelector("#micLabel"); if(ml) ml.textContent = "Mức micro: chưa bật nghe";
@@ -3884,7 +3027,7 @@ function buildStandaloneHTML(){
   if(lp) lp.innerHTML = '<span class="ph">Bản dịch sẽ hiện ở đây…</span>';
   var ln = clone.querySelector("#liveNote"); if(ln) ln.textContent = "";
   var wi = clone.querySelector("#wakeInfo"); if(wi) wi.textContent = "";
-  [["#chkLiveTranslate", true], ["#chkLiveRead", true], ["#chkAutoRead", true], ["#chkPause", false]]
+  [["#chkAutoRead", true]]
     .forEach(function(pair){
       var el = clone.querySelector(pair[0]);
       if(!el) return;
@@ -3983,7 +3126,6 @@ $("btnDownload").addEventListener("click", function(){
 loadAISettings();
 updateLiveLabels();
 updateModeButtons();
-updateLiveReadToggleState();
 setLiveInterim("");
 setLiveProvisional("");
 if(!SR){
