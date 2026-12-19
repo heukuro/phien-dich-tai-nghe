@@ -344,7 +344,7 @@ svg.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-wid
       <div class="tabpage on" id="page-filter">
         <h3>Filter màu</h3>
         <p class="sub">Chạm một kiểu là áp ngay lên ảnh và file xuất. Ảnh mới nhận vào sẽ tự áp “Tự động đẹp” nếu công tắc phía trên đang bật.</p>
-        <button class="btn ai-btn" id="btnAi"><svg class="ic"><use href="#i-wand"/></svg>AI tự chỉnh màu — phân tích ảnh, một chạm là đẹp</button>
+        <button class="btn ai-btn" id="btnAi"><svg class="ic"><use href="#i-wand"/></svg>AI tự chỉnh màu — sáng mặt ngược sáng, bấm nữa sáng thêm</button>
         <div class="ai-summary" id="aiSummary" role="status" aria-live="polite"></div>
         <div class="presets" id="presetGrid"></div>
       </div>
@@ -591,10 +591,10 @@ function toast(msg){
 function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
 
 /* ---------- state ---------- */
-var DEFAULT_ADJ = { bright:100, contrast:100, saturate:100, temp:0, smooth:0, sharp:0, vignette:0, fade:0, grain:0, sepia:0, gray:0, hue:0, wbR:1, wbG:1, wbB:1 };
+var DEFAULT_ADJ = { bright:100, contrast:100, saturate:100, temp:0, smooth:0, sharp:0, vignette:0, fade:0, grain:0, sepia:0, gray:0, hue:0, wbR:1, wbG:1, wbB:1, shadow:0, mid:0, highlight:0 };
 var state = {
   img:null, imgW:0, imgH:0, name:"Ảnh mẫu", isSample:true, thumbUrl:"",
-  adj:Object.assign({}, DEFAULT_ADJ), preset:"auto",
+  adj:Object.assign({}, DEFAULT_ADJ), preset:"auto", aiLevel:0,
   frame:"none", caption:"", watermark:"", textColor:"#ffffff", textSize:100, dateStamp:false,
   ratio:0, zoom:100, panX:0, panY:0, rotation:0, flip:false,
   compare:false, comparePos:50, historyId:null
@@ -602,21 +602,24 @@ var state = {
 var historyItems = [], histSeq = 0;
 
 var PRESETS = [
-  { id:"auto",     name:"Tự động đẹp",    adj:{ bright:104, contrast:108, saturate:114, temp:6,  smooth:14, sharp:22, vignette:8 } },
-  { id:"portrait", name:"Chân dung mịn da", adj:{ bright:109, contrast:102, saturate:106, temp:10, smooth:52, sharp:10, vignette:14, fade:6 } },
-  { id:"vivid",    name:"Rực rỡ",         adj:{ bright:103, contrast:114, saturate:142, temp:4,  smooth:0,  sharp:26, vignette:10 } },
-  { id:"film",     name:"Film",           adj:{ bright:101, contrast:106, saturate:88,  temp:12, smooth:6,  sharp:6,  vignette:26, fade:18, grain:34, sepia:16 } },
-  { id:"vintage",  name:"Vintage",        adj:{ bright:105, contrast:94,  saturate:72,  temp:20, smooth:10, sharp:0,  vignette:34, fade:30, grain:22, sepia:38 } },
-  { id:"bw",       name:"Đen trắng",      adj:{ bright:103, contrast:118, saturate:100, temp:0,  smooth:8,  sharp:24, vignette:22, gray:100 } },
-  { id:"warm",     name:"Ấm áp",          adj:{ bright:105, contrast:104, saturate:116, temp:42, smooth:10, sharp:14, vignette:16, sepia:10 } },
-  { id:"cool",     name:"Lạnh trong",     adj:{ bright:104, contrast:108, saturate:108, temp:-42, smooth:10, sharp:20, vignette:10, hue:-4 } },
-  { id:"pastel",   name:"Hồng pastel",    adj:{ bright:112, contrast:92,  saturate:92,  temp:16, smooth:34, sharp:4,  vignette:6,  fade:24, hue:6 } },
-  { id:"teal",     name:"Xanh ngọc điện ảnh", adj:{ bright:100, contrast:116, saturate:112, temp:-18, smooth:4, sharp:22, vignette:28, hue:-10 } },
-  { id:"night",    name:"Đêm neon",       adj:{ bright:96,  contrast:122, saturate:138, temp:-24, smooth:6,  sharp:28, vignette:36, hue:8 } },
+  { id:"auto",     name:"Tự động đẹp",    adj:{ bright:105, contrast:100, saturate:112, temp:6,  smooth:16, sharp:22, vignette:6, shadow:64, mid:54, highlight:46 } },
+  { id:"portrait", name:"Chân dung mịn da", adj:{ bright:107, contrast:99, saturate:106, temp:10, smooth:46, sharp:10, vignette:10, fade:4, shadow:58, mid:52, highlight:34 } },
+  { id:"vivid",    name:"Rực rỡ",         adj:{ bright:103, contrast:110, saturate:138, temp:4,  smooth:0,  sharp:26, vignette:8, shadow:36, mid:30, highlight:30 } },
+  { id:"film",     name:"Film",           adj:{ bright:101, contrast:104, saturate:88,  temp:12, smooth:6,  sharp:6,  vignette:26, fade:18, grain:34, sepia:16, shadow:22, mid:16, highlight:18 } },
+  { id:"vintage",  name:"Vintage",        adj:{ bright:105, contrast:94,  saturate:72,  temp:20, smooth:10, sharp:0,  vignette:34, fade:30, grain:22, sepia:38, shadow:30, mid:24, highlight:16 } },
+  { id:"bw",       name:"Đen trắng",      adj:{ bright:103, contrast:114, saturate:100, temp:0,  smooth:8,  sharp:24, vignette:22, gray:100, shadow:34, mid:26, highlight:28 } },
+  { id:"warm",     name:"Ấm áp",          adj:{ bright:105, contrast:102, saturate:116, temp:42, smooth:10, sharp:14, vignette:14, sepia:10, shadow:40, mid:34, highlight:28 } },
+  { id:"cool",     name:"Lạnh trong",     adj:{ bright:104, contrast:104, saturate:108, temp:-42, smooth:10, sharp:20, vignette:8, hue:-4, shadow:42, mid:34, highlight:38 } },
+  { id:"pastel",   name:"Hồng pastel",    adj:{ bright:110, contrast:92,  saturate:92,  temp:16, smooth:34, sharp:4,  vignette:6,  fade:22, hue:6, shadow:52, mid:48, highlight:26 } },
+  { id:"teal",     name:"Xanh ngọc điện ảnh", adj:{ bright:100, contrast:112, saturate:112, temp:-18, smooth:4, sharp:22, vignette:28, hue:-10, shadow:30, mid:22, highlight:34 } },
+  { id:"night",    name:"Đêm neon",       adj:{ bright:97,  contrast:118, saturate:138, temp:-24, smooth:6,  sharp:28, vignette:36, hue:8, shadow:26, mid:18, highlight:42 } },
   { id:"original", name:"Ảnh gốc",        adj:{} }
 ];
 var SLIDERS = [
   { key:"bright",   label:"Độ sáng",        min:50,  max:150, unit:"%" },
+  { key:"shadow",   label:"Nâng vùng tối · sáng mặt", min:0, max:100, unit:"%" },
+  { key:"mid",      label:"Gamma · sáng da", min:0,   max:100, unit:"%" },
+  { key:"highlight",label:"Giảm vùng sáng · giữ trời", min:0, max:100, unit:"%" },
   { key:"contrast", label:"Tương phản",     min:50,  max:150, unit:"%" },
   { key:"saturate", label:"Bão hòa màu",    min:0,   max:200, unit:"%" },
   { key:"temp",     label:"Nhiệt màu (lạnh ↔ ấm)", min:-100, max:100, unit:"" },
@@ -657,7 +660,10 @@ function filterString(a){
      Màu ảnh chính + file xuất đi qua applyColorPixels bên dưới, chạy mọi trình duyệt. */
   var sep=Math.min(100,a.sepia+Math.max(0,a.temp)*0.35);
   var hue=a.hue+(a.temp<0?a.temp*0.16:0);
-  return "brightness("+a.bright+"%) contrast("+a.contrast+"%) saturate("+a.saturate+"%)" +
+  /* xấp xỉ đường cong nâng tối/gamma/nén sáng cho ảnh thu nhỏ */
+  var brightEff=a.bright+(a.shadow||0)*0.20+(a.mid||0)*0.16-(a.highlight||0)*0.05;
+  var contrastEff=a.contrast-(a.shadow||0)*0.10-(a.highlight||0)*0.04;
+  return "brightness("+brightEff+"%) contrast("+contrastEff+"%) saturate("+a.saturate+"%)" +
     " sepia("+sep+"%) grayscale("+a.gray+"%) hue-rotate("+hue+"deg)";
 }
 function matMul(A,B){
@@ -671,11 +677,45 @@ function matLerp(I,M,t){
   for(var i=0;i<9;i++) C[i]=I[i]+(M[i]-I[i])*t;
   return C;
 }
+function smoothstep(a,b,v){
+  var t=clamp((v-a)/(b-a),0,1);
+  return t*t*(3-2*t);
+}
+/* Đường cong tông màu kiểu HDR nhẹ cho ảnh ngược sáng:
+   - gamma (mid) nâng vùng trung, nơi da mặt nằm;
+   - shadow nâng mạnh vùng tối nhưng chừa đen tuyền (tóc không bạc trắng);
+   - highlight kéo vùng trời sáng về gần gốc, không cho cháy thêm.
+   Trả về bảng hệ số nhân theo độ sáng (luminance) để nhân đều 3 kênh,
+   giữ nguyên tỉ lệ màu — da sáng lên mà không đổi sắc, áo đỏ không bạc. */
+function toneScaleLut(a){
+  var sh=(a.shadow||0)/100, md=(a.mid||0)/100, hl=(a.highlight||0)/100;
+  if(sh<=0&&md<=0&&hl<=0) return null;
+  var lut=new Float32Array(512);
+  for(var i=0;i<512;i++){
+    var y=clamp(i/255,0,1);
+    var yg=y+md*0.42*y*(1-y);
+    var lift=sh*0.85*yg*(1-yg)*(1-yg)*(yg/(yg+0.10));
+    var lifted=yg+lift;
+    var w=1-hl*smoothstep(0.50,0.90,y);
+    /* nén mạnh vùng trời sáng nhưng chừa trắng tinh (áo trắng, mây) khỏi xám */
+    var target=y+(lifted-y)*w-hl*0.11*smoothstep(0.55,0.95,y)*(1-0.55*smoothstep(0.82,1.0,y));
+    target=clamp(target,0,0.985);
+    lut[i]= i<=0 ? 1 : (target*255)/i;
+  }
+  return lut;
+}
+function softClip(c){
+  if(c<=235) return c;
+  var d=c-235;
+  return 235+20*(d/(d+20));
+}
 /* Áp sáng/tương phản/bão hòa/sepia/đen trắng/xoay màu/nhiệt màu/cân bằng trắng
-   trực tiếp lên từng điểm ảnh bằng một ma trận màu 3×3 gộp sẵn. */
+   trực tiếp lên từng điểm ảnh bằng một ma trận màu 3×3 gộp sẵn, rồi qua
+   đường cong nâng vùng tối / gamma / nén vùng sáng ở trên. */
 function applyColorPixels(canvas,a){
   var wbR=a.wbR||1, wbG=a.wbG||1, wbB=a.wbB||1;
-  if(a.bright===100&&a.contrast===100&&a.saturate===100&&a.temp===0&&
+  var lut=toneScaleLut(a);
+  if(!lut&&a.bright===100&&a.contrast===100&&a.saturate===100&&a.temp===0&&
      a.sepia===0&&a.gray===0&&a.hue===0&&wbR===1&&wbG===1&&wbB===1) return;
   var I=[1,0,0, 0,1,0, 0,0,1];
   var s=a.saturate/100;
@@ -703,9 +743,25 @@ function applyColorPixels(canvas,a){
   var m0=M[0],m1=M[1],m2=M[2],m3=M[3],m4=M[4],m5=M[5],m6=M[6],m7=M[7],m8=M[8];
   for(var i=0;i<d.length;i+=4){
     var r=d[i], g=d[i+1], b=d[i+2];
-    d[i]  =m0*r+m1*g+m2*b+oR;
-    d[i+1]=m3*r+m4*g+m5*b+oG;
-    d[i+2]=m6*r+m7*g+m8*b+oB;
+    r=m0*r+m1*g+m2*b+oR;
+    g=m3*d[i]+m4*d[i+1]+m5*d[i+2]+oG;
+    b=m6*d[i]+m7*d[i+1]+m8*d[i+2]+oB;
+    if(lut){
+      var lum=0.2126*r+0.7152*g+0.0722*b;
+      var idx=lum<=0?0:(lum>=511?511:Math.round(lum));
+      var scale=lut[idx];
+      if(scale>1){
+        /* màu đã rực sẵn (áo đỏ, cỏ xanh) thì nâng ít lại + cuộn mềm kênh cao
+           để không cháy thành trắng/hồng nhạt */
+        var mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+        if(mx>0){
+          var sat=(mx-mn)/mx;
+          if(sat>0.35) scale=1+(scale-1)*(1-0.42*clamp((sat-0.35)/0.65,0,1));
+        }
+      }
+      r=softClip(r*scale); g=softClip(g*scale); b=softClip(b*scale);
+    }
+    d[i]=r; d[i+1]=g; d[i+2]=b;
   }
   x.putImageData(img,0,0);
 }
@@ -917,10 +973,14 @@ function updateCompareClip(){
 <script>
 "use strict";
 /* ---------- AI tự chỉnh màu (chạy ngay trên máy, không cần khóa API) ----------
-   Đo thật trên ảnh: histogram sáng (trung vị, p5–p95), trung bình 3 kênh màu để
-   cân bằng trắng kiểu gray-world, độ bão hòa, tỉ lệ vùng da. Từ đó tính thông số
-   tối ưu rồi áp vào đúng các thanh chỉnh tay — người dùng kéo tiếp được. */
-function analyzeImageAI(){
+   Đo thật trên ảnh: histogram sáng, tỉ lệ vùng tối / vùng trời sáng, độ sáng
+   trung bình của vùng da so với vùng sáng nhất (bắt bệnh ngược sáng: trời
+   sáng mà mặt tối), cân bằng trắng gray-world, độ bão hòa. Ảnh ngược sáng
+   thì KHÔNG tăng sáng toàn ảnh (trời cháy thêm, mặt vẫn tối) mà nâng vùng
+   tối + gamma sáng da thật mạnh, nén vùng sáng, hạ tương phản để nén dải
+   sáng tối. level 1..3: bấm AI lần nữa là lên thêm một nấc sáng. */
+function analyzeImageAI(level){
+  level=clamp(level||1,1,3);
   if(!state.img) return null;
   var scale=Math.min(1,180/Math.max(state.imgW,state.imgH));
   var w=Math.max(8,Math.round(state.imgW*scale)), h=Math.max(8,Math.round(state.imgH*scale));
@@ -930,71 +990,113 @@ function analyzeImageAI(){
   var d;
   try{ d=x.getImageData(0,0,w,h).data; }catch(e){ return null; }
   var hist=new Array(256).fill(0);
-  var sumL=0,sumS=0,sumR=0,sumG=0,sumB=0,n=0,nMid=0,skin=0,clipHi=0,clipLo=0;
+  var sumL=0,sumS=0,sumR=0,sumG=0,sumB=0,n=0,nMid=0,skin=0,skinLumSum=0,clipHi=0;
+  var darkN=0,brightN=0,satN=0;
   for(var i=0;i<d.length;i+=4){
     var r=d[i],g=d[i+1],b=d[i+2];
     var lum=0.2126*r+0.7152*g+0.0722*b;
     hist[Math.round(lum)]++; sumL+=lum; n++;
     var mx=Math.max(r,g,b),mn=Math.min(r,g,b);
-    sumS+= mx===0?0:(mx-mn)/mx;
+    var pxSat= mx===0?0:(mx-mn)/mx;
+    sumS+=pxSat;
+    if(pxSat>0.55&&lum>35&&lum<225) satN++;
+    if(lum<70) darkN++;
+    if(lum>190) brightN++;
     if(lum>18&&lum<242){ sumR+=r; sumG+=g; sumB+=b; nMid++; }
-    if(lum>248) clipHi++; if(lum<6) clipLo++;
+    if(lum>248) clipHi++;
     /* vùng da theo YCbCr */
     var cb=128-0.168736*r-0.331264*g+0.5*b;
     var cr=128+0.5*r-0.418688*g-0.081312*b;
-    if(cb>77&&cb<127&&cr>133&&cr<173&&r>60) skin++;
+    if(cb>77&&cb<127&&cr>133&&cr<173&&r>60){ skin++; skinLumSum+=lum; }
   }
   function pct(p){
     var target=n*p, acc=0;
     for(var v=0;v<256;v++){ acc+=hist[v]; if(acc>=target) return v/255; }
     return 1;
   }
-  var mean=sumL/n/255, median=pct(0.5), p5=pct(0.05), p95=pct(0.95);
+  var mean=sumL/n/255, median=pct(0.5), p5=pct(0.05), p25=pct(0.25), p90=pct(0.90), p95=pct(0.95);
   var sat=sumS/n, skinFrac=skin/n;
+  var skinLum=skin?skinLumSum/skin/255:null;
+  var darkFrac=darkN/n, brightFrac=brightN/n, satFrac=satN/n, clipFrac=clipHi/n;
+  var spread=p95-p5;
   var mR=nMid?sumR/nMid:128, mG=nMid?sumG/nMid:128, mB=nMid?sumB/nMid:128;
   var gray=(mR+mG+mB)/3;
   function wbGain(m){ return 1+(clamp(gray/Math.max(1,m),0.86,1.16)-1)*0.65; }
+  /* Mức ngược sáng 0..1: nhiều vùng tối + có vùng trời sáng + dải sáng tối
+     rộng + da tối hơn hẳn vùng sáng nhất. Ảnh chụp ngoài trời mặt tối,
+     trời sáng, áo rực thường rơi vào 0.6–0.9. */
+  var skinGap=(skinFrac>0.02&&skinLum!==null)?clamp((p90-skinLum-0.35)*0.8,0,0.30):0;
+  var backlit=clamp((darkFrac-0.12)*1.5+(brightFrac-0.08)*1.4+(spread-0.55)*0.9+skinGap,0,1);
+  var refLum=(skinFrac>0.02&&skinLum!==null)?skinLum:Math.max(p25,median-0.18);
+  var extra=level-1;
   var notes=[];
-  /* sáng: kéo trung vị về ~0.48, nhưng ảnh đã cháy sáng thì không tăng nữa */
-  var bright=Math.round(clamp(100+(0.48-median)*72+(0.46-mean)*28, 90, 124));
-  if(clipHi/n>0.06) bright=Math.min(bright,100);
-  if(bright>=107) notes.push("Ảnh hơi tối → <b>tăng sáng "+bright+"%</b>");
-  else if(bright<=95) notes.push("Ảnh hơi cháy sáng → <b>giảm sáng "+bright+"%</b>");
-  /* tương phản theo độ trải histogram */
-  var spread=p95-p5;
-  var contrast=Math.round(clamp(100+(0.80-spread)*58, 94, 124));
+  /* Nâng vùng tối + gamma: đây mới là thứ làm mặt sáng lên, không phải
+     tăng sáng toàn ảnh. Ngược sáng càng nặng càng nâng mạnh. */
+  var shadow=Math.round(clamp(26+backlit*54+Math.max(0,0.40-refLum)*70+extra*14,20,100));
+  var mid=Math.round(clamp(22+backlit*46+Math.max(0,0.42-refLum)*50+extra*13,16,100));
+  var highlight=Math.round(clamp(12+brightFrac*150+backlit*42+clipFrac*160+extra*6,0,88));
+  if(backlit>0.45){
+    notes.push("Ảnh <b>ngược sáng</b>: trời sáng mà mặt/vùng tối bị chìm → <b>nâng vùng tối "+shadow+"%</b> + <b>gamma sáng da "+mid+"%</b> cho mặt sáng rõ");
+    notes.push("<b>Giảm vùng sáng "+highlight+"%</b> giữ trời không cháy, hạ tương phản để nén dải sáng tối");
+  }else if(shadow>=45){
+    notes.push("Nhiều vùng tối → <b>nâng vùng tối "+shadow+"%</b> + <b>gamma "+mid+"%</b>, giảm vùng sáng "+highlight+"%");
+  }else{
+    notes.push("<b>Nâng vùng tối "+shadow+"%</b> + gamma "+mid+"% cho chủ thể sáng và nổi hơn");
+  }
+  /* Sáng toàn ảnh chỉ tăng vừa tay; ngược sáng thì ghìm lại kẻo trời cháy */
+  var bright=Math.round(clamp(102+(0.50-median)*36+(0.48-mean)*18+extra*5,94,120));
+  if(backlit>0.45) bright=Math.min(bright,106+extra*5);
+  if(clipFrac>0.06) bright=Math.min(bright,101+extra*4);
+  if(bright>=108) notes.push("Ảnh hơi tối → <b>tăng sáng "+bright+"%</b>");
+  /* Tương phản: ảnh ngược sáng phải HẠ tương phản (tăng là mặt tối thêm),
+     ảnh bệt mới tăng. */
+  var contrast=Math.round(clamp(104+(0.72-spread)*36-backlit*10-extra*2,90,116));
   if(contrast>=110) notes.push("Ảnh bệt, ít tương phản → <b>tăng tương phản "+contrast+"%</b>");
-  else if(contrast<=97) notes.push("Tương phản đã gắt → <b>làm dịu "+contrast+"%</b>");
-  /* bão hòa, bảo vệ da nếu nhiều vùng da */
-  var saturate=Math.round(clamp(106+(0.34-sat)*72, 96, skinFrac>0.06?120:140));
-  if(saturate>=116) notes.push("Màu nhạt → <b>tăng bão hòa "+saturate+"%</b>");
-  else if(saturate<=100) notes.push("Màu đã rực → <b>giữ bão hòa "+saturate+"%</b> cho tự nhiên");
+  /* Bão hòa: màu đã rực (áo đỏ, cỏ xanh chiếm nhiều) thì giữ nguyên,
+     nâng sáng theo độ sáng nên màu rực không bị cháy thành hồng nhạt */
+  var satCap=satFrac>0.16?108:(skinFrac>0.06?118:130);
+  var saturate=Math.round(clamp(108+(0.32-sat)*55+extra*2,98,satCap));
+  if(satFrac>0.16) notes.push("Màu đã rực sẵn → <b>giữ bão hòa "+saturate+"%</b>, áo/màu đậm không cháy khi nâng sáng");
+  else if(saturate>=116) notes.push("Màu nhạt → <b>tăng bão hòa "+saturate+"%</b>");
   /* cân bằng trắng */
   var wbR=wbGain(mR), wbG=wbGain(mG), wbB=wbGain(mB);
   var cast=(mR-mB)/Math.max(1,gray);
   if(cast>0.10) notes.push("Ảnh ám vàng/cam → <b>cân bằng trắng</b> kéo về trung tính");
   else if(cast<-0.10) notes.push("Ảnh ám xanh lạnh → <b>cân bằng trắng</b> làm ấm lại");
-  else if(Math.abs(wbR-1)>0.03||Math.abs(wbB-1)>0.03) notes.push("<b>Cân bằng trắng</b> nhẹ cho màu thật hơn");
   /* da + nét */
-  var smooth=skinFrac>0.10?40:skinFrac>0.04?28:skinFrac>0.015?18:10;
-  if(skinFrac>0.04) notes.push("Nhận diện vùng da → <b>mịn da "+smooth+"%</b>, giữ màu da tự nhiên");
-  var sharp=smooth>=28?16:26;
-  notes.push("Làm nét <b>"+sharp+"%</b> + tối viền nhẹ cho chủ thể nổi hơn");
+  var smooth=skinFrac>0.10?32:skinFrac>0.04?26:skinFrac>0.015?16:8;
+  if(skinFrac>0.04) notes.push("Nhận diện vùng da → <b>mịn da "+smooth+"%</b>, da sáng tự nhiên không bệt trắng");
+  var sharp=smooth>=26?18:26;
+  notes.push("Làm nét <b>"+sharp+"%</b> cho chủ thể nổi hơn");
+  if(level<3) notes.push("Đang ở <b>nấc sáng "+level+"/3</b> — chưa đủ sáng thì bấm <b>AI tự chỉnh màu</b> nữa để lên nấc "+(level+1));
+  else notes.push("Đã ở <b>nấc sáng tối đa 3/3</b> — muốn hơn nữa thì kéo thanh <b>Nâng vùng tối</b> ở tab Chỉnh tay");
   var adj=Object.assign({},DEFAULT_ADJ,{
     bright:bright, contrast:contrast, saturate:saturate, temp:0,
-    smooth:smooth, sharp:sharp, vignette:10, wbR:wbR, wbG:wbG, wbB:wbB
+    smooth:smooth, sharp:sharp, vignette:backlit>0.45?5:8,
+    shadow:shadow, mid:mid, highlight:highlight, wbR:wbR, wbG:wbG, wbB:wbB
   });
-  return { adj:adj, notes:notes };
+  return { adj:adj, notes:notes, level:level, backlit:backlit };
 }
-function analyzeAuto(){
-  var res=analyzeImageAI();
+function analyzeAuto(level){
+  var res=analyzeImageAI(level||1);
   return res?res.adj:null;
 }
+function updateAiButtons(){
+  var lv=state.aiLevel||0;
+  $("btnAuto").innerHTML='<svg class="ic"><use href="#i-wand"/></svg>'+(lv>=1&&lv<3?"AI sáng thêm (nấc "+lv+"/3)":"AI tự chỉnh màu");
+  $("btnAi").innerHTML='<svg class="ic"><use href="#i-wand"/></svg>'+(lv>=1&&lv<3
+    ? "AI sáng thêm — lên nấc "+(lv+1)+"/3"
+    : lv>=3 ? "AI tự chỉnh màu — đã nấc sáng tối đa 3/3"
+    : "AI tự chỉnh màu — sáng mặt ngược sáng, bấm nữa sáng thêm");
+}
 function runAiEnhance(){
-  var res=analyzeImageAI();
+  /* Bấm lần nữa = lên thêm một nấc sáng (tối đa 3), không tính lại từ đầu */
+  var level=clamp((state.aiLevel||0)+1,1,3);
+  var res=analyzeImageAI(level);
   if(!res){ toast("Chưa có ảnh để AI phân tích."); return; }
+  state.aiLevel=level;
   state.adj=res.adj; state.preset="auto";
-  syncSliders(); markPresets();
+  syncSliders(); markPresets(); updateAiButtons();
   /* bật luôn Trước/Sau để thấy AI đã sửa gì, kéo thanh dưới ảnh để so */
   state.compare=true; state.comparePos=50;
   $("compareRange").value=50;
@@ -1002,10 +1104,12 @@ function runAiEnhance(){
   $("btnCompare").classList.add("on");
   renderPreview();
   var box=$("aiSummary");
-  box.innerHTML="<b>AI đã phân tích và chỉnh xong.</b> Kéo thanh dưới ảnh để xem Trước / Sau, " +
-    "muốn sửa thêm thì qua tab <b>Chỉnh tay</b> kéo tiếp.<ul><li>"+res.notes.join("</li><li>")+"</li></ul>";
+  box.innerHTML="<b>AI đã chỉnh xong (nấc sáng "+level+"/3).</b> Kéo thanh dưới ảnh để xem Trước / Sau, " +
+    "chưa đủ sáng thì bấm AI nữa, muốn sửa thêm thì qua tab <b>Chỉnh tay</b>.<ul><li>"+res.notes.join("</li><li>")+"</li></ul>";
   box.classList.add("show");
-  toast("AI đã tự chỉnh màu xong — kéo thanh dưới ảnh để so Trước / Sau");
+  toast(level<3
+    ? "AI nấc "+level+"/3 xong — chưa đủ sáng thì bấm AI nữa"
+    : "AI nấc sáng tối đa 3/3 xong — kéo thanh dưới ảnh để so Trước / Sau");
 }
 function applyPreset(id, silent){
   var p=null;
@@ -1014,9 +1118,15 @@ function applyPreset(id, silent){
   state.preset=id;
   state.adj=Object.assign({},DEFAULT_ADJ,p.adj);
   if(id==="auto"){
-    var a=analyzeAuto(); if(a) state.adj=a;
+    /* tự động khi nhận ảnh / chạm filter Tự động đẹp = nấc 1,
+       bấm nút AI sau đó sẽ lên nấc 2, 3 */
+    state.aiLevel=1;
+    var a=analyzeAuto(1); if(a) state.adj=a;
+  }else{
+    state.aiLevel=0;
+    $("aiSummary").classList.remove("show");
   }
-  syncSliders(); markPresets(); renderPreview();
+  syncSliders(); markPresets(); updateAiButtons(); renderPreview();
   if(!silent) toast("Đã áp filter: "+p.name);
 }
 function markPresets(){
@@ -1143,9 +1253,11 @@ function loadIntoEditor(img,w,h,name,isSample,historyId){
   $("zoomRange").value=100; $("zoomOut").textContent="100%";
   $("panXRange").value=0; $("panXOut").textContent="0";
   $("panYRange").value=0; $("panYOut").textContent="0";
+  state.aiLevel=0;
+  $("aiSummary").classList.remove("show");
   if(!isSample && $("autoEnhance").checked) applyPreset("auto",true);
   else if(isSample) applyPreset("auto",true);
-  else { state.preset="original"; state.adj=Object.assign({},DEFAULT_ADJ); syncSliders(); markPresets(); }
+  else { state.preset="original"; state.adj=Object.assign({},DEFAULT_ADJ); syncSliders(); markPresets(); updateAiButtons(); }
   renderPreview(); renderHistory();
 }
 function decodeBlob(blob){
@@ -1248,11 +1360,13 @@ $("btnFlip2").addEventListener("click",doFlip);
 $("btnAuto").addEventListener("click",runAiEnhance);
 $("btnAi").addEventListener("click",runAiEnhance);
 $("btnResetAdjust").addEventListener("click",function(){
-  state.adj=Object.assign({},DEFAULT_ADJ); state.preset="original";
-  syncSliders(); markPresets(); renderPreview();
+  state.adj=Object.assign({},DEFAULT_ADJ); state.preset="original"; state.aiLevel=0;
+  $("aiSummary").classList.remove("show");
+  syncSliders(); markPresets(); updateAiButtons(); renderPreview();
 });
 $("btnResetAll").addEventListener("click",function(){
-  state.adj=Object.assign({},DEFAULT_ADJ); state.preset="original";
+  state.adj=Object.assign({},DEFAULT_ADJ); state.preset="original"; state.aiLevel=0;
+  $("aiSummary").classList.remove("show");
   state.frame="none"; state.caption=""; state.watermark=""; state.dateStamp=false;
   state.ratio=0; state.zoom=100; state.panX=0; state.panY=0; state.rotation=0; state.flip=false;
   $("captionInput").value=""; $("watermarkInput").value=""; $("dateStamp").checked=false;
@@ -1261,7 +1375,7 @@ $("btnResetAll").addEventListener("click",function(){
   $("panYRange").value=0; $("panYOut").textContent="0";
   refreshChips("frameChips",function(){return state.frame;});
   refreshChips("ratioChips",function(){return state.ratio;});
-  syncSliders(); markPresets(); renderPreview(); toast("Đã về ảnh gốc");
+  syncSliders(); markPresets(); updateAiButtons(); renderPreview(); toast("Đã về ảnh gốc");
 });
 $("btnResetCrop").addEventListener("click",function(){
   state.ratio=0; state.zoom=100; state.panX=0; state.panY=0;
