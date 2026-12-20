@@ -250,6 +250,49 @@
     .stage-wrap{position:static}
     .panel{width:100%;max-width:520px}
   }
+  /* tools */
+  .tool-el{position:absolute;z-index:12;pointer-events:none;will-change:left,top,transform;display:none}
+  .tool-el.on{display:block}
+  #knife{top:-16%;height:118%;width:11cqw;filter:drop-shadow(1.2cqw 1.6cqw 1.2cqw rgba(0,0,0,.35))}
+  #knife.horiz{height:auto;width:118%;left:-16%;top:40%}
+  #hammer{width:30cqw;filter:drop-shadow(1.4cqw 1.8cqw 1.2cqw rgba(0,0,0,.4));transform-origin:78% 88%}
+  #printHead{width:34cqw;z-index:13;filter:drop-shadow(0 1cqw 1.2cqw rgba(0,0,0,.4))}
+  .print-rail{position:absolute;left:4%;right:4%;height:1.1cqw;background:rgba(30,40,60,.55);border-radius:99px;z-index:11;pointer-events:none;display:none}
+  .print-rail.on{display:block}
+  #fx{position:absolute;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
+  .board-zone.shake{animation:boardShake .32s ease-in-out}
+  @keyframes boardShake{0%{transform:translate(0,0)}20%{transform:translate(-1.1cqw,.7cqw) rotate(-.7deg)}45%{transform:translate(1cqw,-.5cqw) rotate(.6deg)}70%{transform:translate(-.6cqw,.4cqw)}100%{transform:translate(0,0)}}
+  .burst-label{
+    position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:24;opacity:0;pointer-events:none;
+    font-family:"Baloo 2",cursive;font-weight:800;font-size:8.5cqw;color:#ffc53d;white-space:nowrap;
+    text-shadow:.6cqw .6cqw 0 #8c1038,0 1.4cqw 2.6cqw rgba(0,0,0,.45);transition:opacity .18s,transform .18s;
+  }
+  .burst-label.show{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}
+  .chat-pop{
+    display:flex;align-items:center;gap:2cqw;background:rgba(10,25,22,.5);border-radius:99px;
+    padding:1cqw 3.4cqw 1cqw 1.2cqw;color:#fff;animation:giftIn .35s cubic-bezier(.2,1.6,.4,1);transition:opacity .5s;
+    font-size:3.1cqw;max-width:76cqw;
+  }
+  .chat-pop img{width:7cqw;height:7cqw;border-radius:50%;object-fit:cover;flex:0 0 auto}
+  .chat-pop b{color:#ffc53d}
+  .chat-pop .cmsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* panel: connection + segmented */
+  .status-pill{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:13px;border-radius:99px;padding:5px 13px;background:#3a2b12;color:#ffd166}
+  .status-pill i{width:9px;height:9px;border-radius:50%;background:#ffd166;flex:0 0 auto}
+  .status-pill.ok{background:#0d3d2a;color:#5eeaa0}.status-pill.ok i{background:#2fe07f;animation:blink 1.2s infinite}
+  .status-pill.err{background:#451423;color:#ff8fab}.status-pill.err i{background:#fe2c55}
+  .logbox{background:#04150f;border:1px solid #14453b;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.65;color:#9fd8c4;height:104px;overflow-y:auto;margin-top:10px;word-break:break-word}
+  .logbox b{color:#ffc53d}
+  code{background:#07231f;border:1px solid #1f6355;border-radius:6px;padding:1px 7px;font-size:12.5px;color:#8fe3c0;white-space:nowrap}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .seg button{
+    min-height:52px;border:0;border-radius:13px;background:#123f36;color:#d9fff1;font-weight:800;font-size:13.5px;line-height:1.25;
+    box-shadow:inset 0 0 0 1px #1f6355;padding:6px 2px;
+  }
+  .seg button .si{display:block;font-size:21px;line-height:1.15}
+  .seg button.active{background:linear-gradient(180deg,#ff5d8f,#fe2c55);color:#fff;box-shadow:0 3px 0 #b80f36}
+  .seg button:active{transform:scale(.95)}
+  .seg-label{font-size:12.5px;font-weight:700;color:#a9d8c9;margin:12px 0 7px}
   @media (prefers-reduced-motion:reduce){
     .live-dot i,.gift-pop .gicon{animation:none}
   }
@@ -302,9 +345,11 @@
         <div class="board" id="board">
           <div class="photo-box">
             <canvas id="cv" width="760" height="760"></canvas>
+            <canvas id="fx" width="760" height="760"></canvas>
             <div class="reveal-banner" id="banner">@khach</div>
           </div>
-          <svg class="knife" id="knife" viewBox="0 0 60 560" aria-hidden="true">
+          <div class="print-rail" id="printRail"></div>
+          <svg class="tool-el on" id="knife" viewBox="0 0 60 560" aria-hidden="true">
             <defs><linearGradient id="blade" x1="0" x2="1"><stop offset="0" stop-color="#9fb4c4"/><stop offset=".45" stop-color="#f2f7fb"/><stop offset=".62" stop-color="#c9d8e4"/><stop offset="1" stop-color="#7e97ab"/></linearGradient></defs>
             <path d="M30 2 C38 60 40 200 39 400 L21 400 C20 200 22 60 30 2Z" fill="url(#blade)"/>
             <path d="M30 14 C34 90 35 220 34.5 392" stroke="#ffffff" stroke-width="3" fill="none" opacity=".8"/>
@@ -313,6 +358,26 @@
             <rect x="18" y="414" width="24" height="16" rx="8" fill="#3d74e8"/>
             <circle cx="30" cy="452" r="4.5" fill="#d9a441"/><circle cx="30" cy="492" r="4.5" fill="#d9a441"/>
             <rect x="17" y="528" width="26" height="14" rx="5" fill="#d9a441"/>
+          </svg>
+          <svg class="tool-el" id="hammer" viewBox="0 0 220 220" aria-hidden="true">
+            <defs><linearGradient id="hammerHead" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d7e3ee"/><stop offset=".5" stop-color="#8fa6ba"/><stop offset="1" stop-color="#5d7488"/></linearGradient></defs>
+            <rect x="148" y="78" width="17" height="128" rx="8" fill="#a85b33" transform="rotate(24 156 142)"/>
+            <rect x="148" y="78" width="7" height="128" rx="3.5" fill="#c97f4a" transform="rotate(24 156 142)"/>
+            <path d="M28 30 Q10 62 26 96 L58 96 L58 30 Z" fill="url(#hammerHead)"/>
+            <rect x="54" y="24" width="86" height="78" rx="12" fill="url(#hammerHead)"/>
+            <rect x="54" y="24" width="86" height="20" rx="10" fill="#eef5fb" opacity=".75"/>
+            <rect x="136" y="30" width="30" height="66" rx="9" fill="#71879c"/>
+            <rect x="136" y="30" width="30" height="16" rx="8" fill="#a9bfd2"/>
+            <circle cx="97" cy="63" r="11" fill="#46586a"/><circle cx="97" cy="63" r="5" fill="#d9a441"/>
+          </svg>
+          <svg class="tool-el" id="printHead" viewBox="0 0 260 120" aria-hidden="true">
+            <rect x="18" y="8" width="224" height="62" rx="16" fill="#22304a"/>
+            <rect x="18" y="8" width="224" height="20" rx="10" fill="#3d5578"/>
+            <circle cx="52" cy="39" r="10" fill="#2fe07f"/><circle cx="84" cy="39" r="7" fill="#ffc53d"/>
+            <rect x="150" y="30" width="72" height="17" rx="8" fill="#101a2c"/>
+            <rect x="156" y="35" width="44" height="7" rx="3.5" fill="#57d7ff"/>
+            <path d="M78 70h104l-14 26H92z" fill="#31466a"/>
+            <g><rect x="96" y="94" width="13" height="14" rx="3" fill="#22d3ee"/><rect x="114" y="94" width="13" height="14" rx="3" fill="#f472b6"/><rect x="132" y="94" width="13" height="14" rx="3" fill="#facc15"/><rect x="150" y="94" width="13" height="14" rx="3" fill="#1f2937"/></g>
           </svg>
           <div class="brand">pixel.slice</div>
         </div>
@@ -323,6 +388,7 @@
         <div class="progress"><i id="progressBar"></i></div>
       </div>
 
+      <div class="burst-label" id="burstLabel">BÙNG NỔ!</div>
       <div class="gift-feed" id="giftFeed"></div>
       <canvas id="confetti" width="720" height="1280"></canvas>
       <div class="tiers" id="tiers"></div>
@@ -330,6 +396,45 @@
   </div>
 
   <aside class="panel">
+    <section class="card">
+      <h2>🔴 Nối TikTok LIVE thật</h2>
+      <p>Người tặng quà → <b style="color:#ffc53d">avatar của họ tự lên thớt</b>, quà càng lớn ảnh càng rõ và cắt càng bùng nổ. Cần chạy file cầu nối trên máy tính đang LIVE (cùng máy mở app này).</p>
+      <div style="margin-bottom:11px"><span class="status-pill" id="wsStatus"><i></i><span id="wsStatusText">Chưa nối — đang giả lập</span></span></div>
+      <label class="fld">Username TikTok đang LIVE
+        <input id="ttUser" type="text" value="heu.kuro" placeholder="heu.kuro" maxlength="32" autocomplete="off">
+      </label>
+      <div class="row">
+        <button class="btn primary" id="btnConnect">🔌 Kết nối LIVE</button>
+        <button class="btn" id="btnTestGift">🧪 Thử 1 quà</button>
+      </div>
+      <button class="btn gold big" id="btnBridge" style="margin-top:9px">⬇ Tải cầu nối pixel-slice-bridge.zip</button>
+      <ol class="howto" style="margin-top:12px">
+        <li>Cài <b>Node.js</b> (nodejs.org, bản LTS) nếu máy chưa có.</li>
+        <li>Giải nén file zip, mở thư mục đó, chạy <code>npm i</code> một lần.</li>
+        <li>Đang LIVE rồi chạy: <code id="bridgeCmd">node bridge.js heu.kuro</code></li>
+        <li>Quay lại đây bấm <b>Kết nối LIVE</b>. Thấy chữ xanh “Đã nối” là quà thật vào game.</li>
+      </ol>
+      <div class="logbox" id="wsLog">Nhật ký kết nối sẽ hiện ở đây…</div>
+    </section>
+
+    <section class="card">
+      <h2>Dụng cụ cắt</h2>
+      <p>Đổi ngay cả khi đang chơi (phím 1–4). Búa đập vỡ pixel rung cả thớt, máy in phun ảnh hiện dần từng dòng.</p>
+      <div class="seg" id="toolSeg">
+        <button data-tool="knifeV" class="active"><span class="si">🔪</span>Dao dọc</button>
+        <button data-tool="knifeH"><span class="si">🗡️</span>Dao ngang</button>
+        <button data-tool="hammer"><span class="si">🔨</span>Búa đập</button>
+        <button data-tool="printer"><span class="si">🖨️</span>Máy in</button>
+      </div>
+      <div class="seg-label">Tốc độ cắt</div>
+      <div class="seg" id="speedSeg">
+        <button data-speed="0"><span class="si">🐢</span>Chậm</button>
+        <button data-speed="1"><span class="si">🚶</span>Vừa</button>
+        <button data-speed="2" class="active"><span class="si">🏃</span>Nhanh</button>
+        <button data-speed="3"><span class="si">🚀</span>Rất nhanh</button>
+      </div>
+    </section>
+
     <section class="card">
       <h2>Thêm ảnh khán giả</h2>
       <p>Ảnh tải lên sẽ lên thớt ngay sau ảnh đang cắt. Kéo thả ảnh vào trang cũng được.</p>
@@ -358,10 +463,10 @@
       <h2>Quà tặng — cắt nhanh hơn</h2>
       <p>Bấm để giả lập khán giả tặng quà. Mỗi quà tạo thêm nhát cắt, ảnh rõ dần.</p>
       <div class="gifts">
-        <button class="gift-btn" data-gift="rose"><span class="gi">🌹</span><span><span class="gn">Hoa hồng · 1 xu</span><br><span class="gd">+8 nhát cắt</span></span></button>
-        <button class="gift-btn" data-gift="heart"><span class="gi">💗</span><span><span class="gn">Bắn tim · 5 xu</span><br><span class="gd">+40 nhát cắt</span></span></button>
-        <button class="gift-btn" data-gift="donut"><span class="gi">🍩</span><span><span class="gn">Donut · 30 xu</span><br><span class="gd">+120 nhát, nâng ≥128×128</span></span></button>
-        <button class="gift-btn" data-gift="box"><span class="gi">🎁</span><span><span class="gn">Hộp quà · 100 xu</span><br><span class="gd">+300 nhát, nâng ≥160×160</span></span></button>
+        <button class="gift-btn" data-gift="rose"><span class="gi">🌹</span><span><span class="gn">Hoa hồng · 1 xu</span><br><span class="gd">+30 nhát cắt</span></span></button>
+        <button class="gift-btn" data-gift="heart"><span class="gi">💗</span><span><span class="gn">Bắn tim · 5 xu</span><br><span class="gd">+150 nhát cắt</span></span></button>
+        <button class="gift-btn" data-gift="donut"><span class="gi">🍩</span><span><span class="gn">Donut · 30 xu</span><br><span class="gd">+500 nhát bùng nổ, nâng ≥128×128</span></span></button>
+        <button class="gift-btn" data-gift="box"><span class="gi">🎁</span><span><span class="gn">Hộp quà · 100 xu</span><br><span class="gd">+1.400 nhát bùng nổ, nâng ≥160×160</span></span></button>
         <button class="gift-btn" data-gift="crown" style="grid-column:1/-1"><span class="gi">👑</span><span><span class="gn">Vương miện · 299 xu</span><br><span class="gd">Nâng 320×320 và lộ ảnh ngay</span></span></button>
       </div>
       <div class="switch-row">
@@ -372,9 +477,6 @@
         <span>Tiếng dao cắt<small>Chặt chém + chuông khi lộ ảnh</small></span>
         <label class="switch"><input type="checkbox" id="soundOn"><i></i></label>
       </div>
-      <label class="fld" style="margin-top:8px">Tốc độ cắt <span id="speedVal">1.0×</span>
-        <input type="range" id="speed" min="0.5" max="2.5" step="0.1" value="1">
-      </label>
     </section>
 
     <section class="card">
@@ -386,8 +488,8 @@
       <ol class="howto">
         <li>Mở app này trên máy tính, bấm <b>Sân khấu toàn màn hình</b> (phím <b>F</b>).</li>
         <li>Trong <b>TikTok LIVE Studio</b>: Thêm nguồn → <b>Capture cửa sổ / màn hình</b> → chọn cửa sổ này, kéo đầy khung dọc 9:16.</li>
-        <li>Khán giả tặng quà thật thì bấm nút quà tương ứng ở bảng điều khiển (để cửa sổ thứ hai / màn hình phụ), hoặc bật <b>khán giả giả lập</b> cho game tự chạy.</li>
-        <li>Phím tắt: <b>R</b> hoa hồng · <b>Space</b> tạm dừng · <b>F</b> sân khấu.</li>
+        <li>Chạy <b>cầu nối TikTok</b> ở thẻ trên cùng rồi bấm Kết nối LIVE — quà thật tự đưa avatar người tặng lên thớt. Chưa nối thì game tự giả lập.</li>
+        <li>Phím tắt: <b>1–4</b> đổi dụng cụ · <b>R</b> hoa hồng · <b>Space</b> tạm dừng · <b>F</b> sân khấu.</li>
       </ol>
     </section>
   </aside>
@@ -398,12 +500,15 @@
 var $=function(id){return document.getElementById(id)};
 var TIERS=[{res:32,coin:1},{res:64,coin:5},{res:80,coin:10},{res:96,coin:20},{res:128,coin:30},{res:160,coin:100},{res:200,coin:199},{res:320,coin:299}];
 var GIFTS={
-  rose:{icon:"🌹",name:"Hoa hồng",cuts:8},
-  heart:{icon:"💗",name:"Bắn tim",cuts:40},
-  donut:{icon:"🍩",name:"Donut",cuts:120,minRes:128},
-  box:{icon:"🎁",name:"Hộp quà",cuts:300,minRes:160},
+  rose:{icon:"🌹",name:"Hoa hồng",cuts:30},
+  heart:{icon:"💗",name:"Bắn tim",cuts:150},
+  donut:{icon:"🍩",name:"Donut",cuts:500,minRes:128},
+  box:{icon:"🎁",name:"Hộp quà",cuts:1400,minRes:160},
   crown:{icon:"👑",name:"Vương miện",cuts:99999,minRes:320}
 };
+var SPEED_RATES=[22,60,150,340];       /* cuts per second: cham/vua/nhanh/rat nhanh */
+var SPEED_CHOP=[2.2,4.5,8,14];         /* visual chops per second */
+var tool="knifeV",speedLevel=2,burstUntil=0;
 var FAN_NAMES=["ben","MING","Tiểu Thư","Đức yêu em","BOB","Viet Anh","Khánh Linh","Tuấn Anh","bé Na","Hải Đăng","Phương Thảo","quang huy","Mẹ Bống","anh Tuấn","Linh Chi","Duy Khánh"];
 var AVA_COLORS=["#fe2c55","#7b2ff7","#00a8a8","#f59e0b","#2563eb","#db2777","#059669","#ea580c"];
 
@@ -503,15 +608,15 @@ var DEMOS=[
 
 /* ---------- state ---------- */
 var queue=[],served=[],current=null,phase="idle",paused=false;
-var cutQueue=0,chopAcc=0,celebrateUntil=0,demoIdx=0;
-var speed=1,soundOn=false,audioCtx=null;
+var cutQueue=0,carryCuts=0,chopAcc=0,celebrateUntil=0,demoIdx=0;
+var soundOn=false,audioCtx=null;
 
 function thumbOf(src){
   if(src&&src.tagName==="CANVAS")return src.toDataURL("image/png");
   return src.src;
 }
 function makeItem(src,name,res,demo){
-  return {src:src,name:name,res:res,demo:!!demo,cuts:0,needed:res*2,thumb:thumbOf(src)};
+  return {src:src,name:name,res:res,demo:!!demo,cuts:0,needed:res*6,thumb:thumbOf(src),userKey:null};
 }
 function refillDemos(){
   for(var i=0;i<DEMOS.length;i++){
@@ -523,7 +628,7 @@ function refillDemos(){
 function nextPhoto(){
   if(!queue.length)refillDemos();
   current=queue.shift();
-  phase="slicing";cutQueue=0;
+  phase="slicing";cutQueue=carryCuts;carryCuts=0;
   $("banner").classList.remove("show");
   renderPlates();renderQueue();renderTiers();updateCounters();
 }
@@ -546,6 +651,20 @@ function drawPhoto(){
   var S=cv.width;
   if(phase==="celebrating"){
     ctx.imageSmoothingEnabled=true;drawCover(ctx,current.src,S,S);return;
+  }
+  if(tool==="printer"){
+    /* paper: printed rows on top (full detail), blank dotted paper below */
+    ctx.fillStyle="#f6f1e3";ctx.fillRect(0,0,S,S);
+    ctx.fillStyle="rgba(120,110,90,.20)";
+    var rh=S/40;
+    for(var r=0;r<40;r++)for(var q=0;q<40;q++)ctx.fillRect(q*rh+rh*.42,r*rh+rh*.42,2.4,2.4);
+    var printed=Math.floor(S*progress());
+    if(printed>0){
+      ctx.save();ctx.beginPath();ctx.rect(0,0,S,printed);ctx.clip();
+      ctx.imageSmoothingEnabled=true;drawCover(ctx,current.src,S,S);ctx.restore();
+      ctx.fillStyle="rgba(255,255,255,.85)";ctx.fillRect(0,printed-3,S,3);
+    }
+    return;
   }
   var cols=colsNow();
   tmp.width=cols;tmp.height=cols;
@@ -619,19 +738,21 @@ function upgradeTier(t){
   if(!current||phase!=="slicing")return;
   if(t.res<=current.res){toast("Ảnh đang ở mức "+current.res+"×"+current.res+" rồi");return}
   var p=progress();
-  current.res=t.res;current.needed=t.res*2;current.cuts=Math.floor(current.needed*p);
+  current.res=t.res;current.needed=t.res*6;current.cuts=Math.floor(current.needed*p);
   giftPop(pickFan(),"đã gửi ảnh "+t.res+"x"+t.res,"🖼️",1);
   renderTiers();renderQueue();updateCounters();ding(880);
 }
 
 /* ---------- gifts ---------- */
 function pickFan(){return FAN_NAMES[Math.floor(Math.random()*FAN_NAMES.length)]}
-function giftPop(name,desc,icon,count){
+function giftPop(name,desc,icon,count,avatarUrl){
   var feed=$("giftFeed");
   var d=document.createElement("div");d.className="gift-pop";
-  var color=AVA_COLORS[Math.abs(name.length*7+name.charCodeAt(0))%AVA_COLORS.length];
+  var color=AVA_COLORS[Math.abs(name.length*7+(name.charCodeAt(0)||0))%AVA_COLORS.length];
   d.innerHTML='<span class="ava" style="background:'+color+'"></span><span><div class="gname"></div><div class="gdesc"></div></span><span class="gicon"></span><span class="gx"></span>';
-  d.querySelector(".ava").textContent=(name.replace("@","")[0]||"?").toUpperCase();
+  var ava=d.querySelector(".ava");
+  if(avatarUrl){ava.innerHTML='<img alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">';ava.querySelector("img").src=avatarUrl}
+  else ava.textContent=(name.replace("@","")[0]||"?").toUpperCase();
   d.querySelector(".gname").textContent=name;
   d.querySelector(".gdesc").textContent=desc;
   d.querySelector(".gicon").textContent=icon;
@@ -653,11 +774,26 @@ function sendGift(key,fromFan){
   if(key==="rose"&&fromFan)count=1+Math.floor(Math.random()*3);
   giftPop(fromFan?pickFan():"Khán giả","đã gửi "+g.name,g.icon,count);
   if(g.minRes&&current.res<g.minRes){
-    var p=progress();current.res=g.minRes;current.needed=g.minRes*2;current.cuts=Math.floor(current.needed*p);
+    var p=progress();current.res=g.minRes;current.needed=g.minRes*6;current.cuts=Math.floor(current.needed*p);
     renderTiers();renderQueue();
   }
-  cutQueue+=g.cuts*count;
+  addCuts(g.cuts*count);
   updateCounters();
+}
+function addCuts(n){
+  cutQueue+=n;
+  if(n>=400){
+    burstUntil=performance.now()+2600;
+    var b=$("burstLabel");
+    b.textContent="💥 BÙNG NỔ +"+fmt(Math.min(n,99999))+" NHÁT!";
+    b.classList.add("show");
+    clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove("show")},1500);
+    burstConfetti();shakeBoard();
+  }
+}
+function shakeBoard(){
+  var z=document.querySelector(".board-zone");
+  z.classList.remove("shake");void z.offsetWidth;z.classList.add("shake");
 }
 
 /* ---------- sound ---------- */
@@ -665,12 +801,39 @@ function ensureAudio(){
   if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
 }
+var lastThunk=0,buzzOsc=null,buzzGain=null;
 function thunk(){
   if(!soundOn||!audioCtx)return;
+  var nowMs=performance.now();if(nowMs-lastThunk<55)return;lastThunk=nowMs;
   var t=audioCtx.currentTime,o=audioCtx.createOscillator(),gn=audioCtx.createGain();
   o.type="triangle";o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(70,t+.09);
   gn.gain.setValueAtTime(.16,t);gn.gain.exponentialRampToValueAtTime(.001,t+.1);
   o.connect(gn);gn.connect(audioCtx.destination);o.start(t);o.stop(t+.11);
+}
+function thud(){
+  if(!soundOn)return;ensureAudio();if(!audioCtx)return;
+  var t=audioCtx.currentTime,o=audioCtx.createOscillator(),gn=audioCtx.createGain();
+  o.type="sine";o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(38,t+.22);
+  gn.gain.setValueAtTime(.4,t);gn.gain.exponentialRampToValueAtTime(.001,t+.26);
+  o.connect(gn);gn.connect(audioCtx.destination);o.start(t);o.stop(t+.3);
+  var nb=audioCtx.createBuffer(1,2205,44100),ch=nb.getChannelData(0);
+  for(var i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);
+  var ns=audioCtx.createBufferSource();ns.buffer=nb;
+  var ng=audioCtx.createGain();ng.gain.value=.18;
+  var f=audioCtx.createBiquadFilter();f.type="lowpass";f.frequency.value=900;
+  ns.connect(f);f.connect(ng);ng.connect(audioCtx.destination);ns.start(t);
+}
+function setBuzz(on){
+  if(on&&soundOn){
+    ensureAudio();if(!audioCtx||buzzOsc)return;
+    buzzOsc=audioCtx.createOscillator();buzzGain=audioCtx.createGain();
+    buzzOsc.type="sawtooth";buzzOsc.frequency.value=86;buzzGain.gain.value=.028;
+    var f=audioCtx.createBiquadFilter();f.type="lowpass";f.frequency.value=620;
+    buzzOsc.connect(f);f.connect(buzzGain);buzzGain.connect(audioCtx.destination);buzzOsc.start();
+  }else if(buzzOsc){
+    try{buzzOsc.stop()}catch(e){}
+    buzzOsc=null;buzzGain=null;
+  }
 }
 function ding(base){
   if(!soundOn)return;ensureAudio();if(!audioCtx)return;
@@ -703,23 +866,79 @@ function drawConfetti(now){
   });
 }
 
+/* ---------- impact fx (hammer cracks + shards, printer ink) ---------- */
+var fx=$("fx"),fxctx=fx.getContext("2d"),cracks=[],shards=[],inkDots=[];
+function hammerImpact(x,y){
+  var lines=[];
+  for(var i=0;i<9;i++){
+    var a=(i/9)*Math.PI*2+Math.random()*.5,len=60+Math.random()*150,pts=[[x,y]],cx=x,cy=y;
+    for(var j=0;j<4;j++){cx+=Math.cos(a+(Math.random()-.5)*.7)*(len/4);cy+=Math.sin(a+(Math.random()-.5)*.7)*(len/4);pts.push([cx,cy])}
+    lines.push(pts);
+  }
+  cracks.push({lines:lines,until:performance.now()+900});
+  for(var k=0;k<26;k++){
+    shards.push({x:x,y:y,vx:(Math.random()-.5)*13,vy:-Math.random()*9-2,g:.55,
+      w:6+Math.random()*15,h:6+Math.random()*15,r:Math.random()*3,vr:(Math.random()-.5)*.4,
+      c:["#ffffff","#ffc53d","#ff8fab","#57d7ff","#e8e2d4"][k%5],until:performance.now()+750});
+  }
+  shakeBoard();thud();
+}
+function drawFx(now){
+  fxctx.clearRect(0,0,760,760);
+  cracks=cracks.filter(function(c){return now<c.until});
+  cracks.forEach(function(c){
+    var a=Math.min(1,(c.until-now)/500);
+    fxctx.strokeStyle="rgba(255,255,255,"+(.9*a)+")";fxctx.lineWidth=3;fxctx.lineJoin="round";
+    c.lines.forEach(function(pts){
+      fxctx.beginPath();fxctx.moveTo(pts[0][0],pts[0][1]);
+      for(var i=1;i<pts.length;i++)fxctx.lineTo(pts[i][0],pts[i][1]);
+      fxctx.stroke();
+    });
+    fxctx.strokeStyle="rgba(40,30,20,"+(.55*a)+")";fxctx.lineWidth=1.2;
+    c.lines.forEach(function(pts){
+      fxctx.beginPath();fxctx.moveTo(pts[0][0]+2,pts[0][1]+2);
+      for(var i=1;i<pts.length;i++)fxctx.lineTo(pts[i][0]+2,pts[i][1]+2);
+      fxctx.stroke();
+    });
+  });
+  shards=shards.filter(function(sh){return now<sh.until});
+  shards.forEach(function(sh){
+    sh.x+=sh.vx;sh.y+=sh.vy;sh.vy+=sh.g;sh.r+=sh.vr;
+    fxctx.save();fxctx.translate(sh.x,sh.y);fxctx.rotate(sh.r);fxctx.fillStyle=sh.c;
+    fxctx.fillRect(-sh.w/2,-sh.h/2,sh.w,sh.h);fxctx.restore();
+  });
+  inkDots=inkDots.filter(function(d){return now<d.until});
+  inkDots.forEach(function(d){
+    d.y+=d.vy;
+    fxctx.globalAlpha=Math.max(0,(d.until-now)/420);
+    fxctx.fillStyle=d.c;fxctx.beginPath();fxctx.arc(d.x,d.y,d.r,0,7);fxctx.fill();
+    fxctx.globalAlpha=1;
+  });
+}
+
 /* ---------- main loop ---------- */
-var knife=$("knife"),lastT=performance.now(),knifePhase=0,chopKick=0;
+var knife=$("knife"),hammer=$("hammer"),printHead=$("printHead"),printRail=$("printRail");
+var lastT=performance.now(),knifePhase=0,chopKick=0;
+var hammerT=0,hammerX=38,hammerY=30,hammerTX=38,hammerTY=30,lastImpact=0;
+var printX=8,printDir=1;
 function completePhoto(){
-  phase="celebrating";celebrateUntil=performance.now()+3800;cutQueue=0;
+  phase="celebrating";celebrateUntil=performance.now()+3800;cutQueue=0;setBuzz(false);
   current.cuts=current.needed;
   var b=$("banner");b.textContent=current.name;b.classList.add("show");
   burstConfetti();ding(660);updateCounters();
 }
 function loop(now){
   var dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  var bursting=now<burstUntil;
+  var active=!paused&&phase==="slicing"&&cutQueue>0;
   if(!paused&&current){
-    if(phase==="slicing"&&cutQueue>0){
-      chopAcc+=dt*13*speed;
+    if(active){
+      var rate=SPEED_RATES[speedLevel]*(bursting?3.2:1);
+      chopAcc+=dt*rate;
       var n=Math.floor(chopAcc);
       if(n>0){
         chopAcc-=n;n=Math.min(n,cutQueue,current.needed-current.cuts);
-        if(n>0){current.cuts+=n;cutQueue-=n;chopKick=1;thunk();updateCounters()}
+        if(n>0){current.cuts+=n;cutQueue-=n;chopKick=1;if(tool!=="hammer"&&tool!=="printer")thunk();updateCounters()}
       }
       if(current.cuts>=current.needed)completePhoto();
     }
@@ -728,22 +947,79 @@ function loop(now){
       nextPhoto();
     }
   }
-  /* knife motion: sweeps across the board, chops while cuts are queued */
-  var active=!paused&&phase==="slicing"&&cutQueue>0;
-  knifePhase+=dt*(active?2.6*speed:.55);
-  var kx=50+Math.sin(knifePhase)*40;
-  chopKick=Math.max(0,chopKick-dt*7);
-  var bob=active?Math.abs(Math.sin(now/52*speed))*3.2:Math.sin(now/900)*1.1;
-  knife.style.left="calc("+kx+"% - 5.5cqw)";
-  knife.style.transform="translateY("+(-bob-chopKick*2.4)+"cqw) rotate("+(Math.sin(knifePhase)*7)+"deg)";
-  drawPhoto();drawConfetti(now);
+  setBuzz(active&&tool==="printer");
+  /* ---- tool motion ---- */
+  var chopHz=SPEED_CHOP[speedLevel]*(bursting?1.7:1);
+  chopKick=Math.max(0,chopKick-dt*8);
+  if(tool==="knifeV"){
+    knifePhase+=dt*(active?chopHz*.62:.5);
+    var kx=50+Math.sin(knifePhase)*40;
+    var bob=active?Math.abs(Math.sin(now/1000*Math.PI*chopHz))*3.4:Math.sin(now/900)*1.1;
+    knife.style.left="calc("+kx+"% - 5.5cqw)";knife.style.top="-16%";
+    knife.style.transform="translateY("+(-bob-chopKick*2.6)+"cqw) rotate("+(Math.sin(knifePhase)*7)+"deg)";
+  }else if(tool==="knifeH"){
+    knifePhase+=dt*(active?chopHz*.62:.5);
+    var ky=50+Math.sin(knifePhase)*40;
+    var bobx=active?Math.abs(Math.sin(now/1000*Math.PI*chopHz))*3.4:Math.sin(now/900)*1.1;
+    knife.style.top="calc("+ky+"% - 5.5cqw)";knife.style.left="-16%";
+    knife.style.transform="translateX("+(-bobx-chopKick*2.6)+"cqw) rotate(90deg) rotate("+(Math.sin(knifePhase)*6)+"deg)";
+  }else if(tool==="hammer"){
+    var swingHz=active?Math.min(chopHz*.55,6):.7;
+    hammerT+=dt*swingHz;
+    var cyc=hammerT%1;
+    if(active&&cyc<.14&&now-lastImpact>140){
+      lastImpact=now;
+      hammerX=hammerTX;hammerY=hammerTY;
+      hammerImpact((hammerX+8)/100*760,(hammerY+16)/100*760);
+      hammerTX=14+Math.random()*58;hammerTY=8+Math.random()*52;
+    }
+    var ease=cyc<.55?Math.sin(cyc/.55*Math.PI*.5):1-Math.pow((cyc-.55)/.45,2)*.0;
+    var ang=active?(-58+ease*66):(-16+Math.sin(now/800)*7);
+    var hx=active?hammerX+(hammerTX-hammerX)*Math.min(1,cyc*1.4):62;
+    var hy=active?hammerY+(hammerTY-hammerY)*Math.min(1,cyc*1.4):6;
+    hammer.style.left=hx+"%";hammer.style.top=hy+"%";
+    hammer.style.transform="rotate("+ang+"deg)";
+  }else if(tool==="printer"){
+    var rowY=4+progress()*82;
+    if(active){
+      printX+=printDir*dt*(46+speedLevel*26)*(bursting?1.6:1);
+      if(printX>62){printX=62;printDir=-1}
+      if(printX<4){printX=4;printDir=1}
+      if(Math.random()<.75){
+        inkDots.push({x:(printX+17)/100*760+(Math.random()-.5)*70,y:(rowY+9)/100*760,
+          vy:2.6+Math.random()*2,r:2+Math.random()*3.4,
+          c:["#22d3ee","#f472b6","#facc15","#334155"][Math.floor(Math.random()*4)],
+          until:now+420});
+      }
+    }else{
+      printX+= (33-printX)*dt*2;
+    }
+    printHead.style.left=printX+"%";
+    printHead.style.top="calc("+rowY+"% - 7cqw)";
+    printRail.style.top="calc("+rowY+"% - 4.4cqw)";
+  }
+  drawPhoto();drawFx(now);drawConfetti(now);
   requestAnimationFrame(loop);
+}
+
+function setTool(t){
+  tool=t;
+  knife.classList.toggle("on",t==="knifeV"||t==="knifeH");
+  knife.classList.toggle("horiz",t==="knifeH");
+  hammer.classList.toggle("on",t==="hammer");
+  printHead.classList.toggle("on",t==="printer");
+  printRail.classList.toggle("on",t==="printer");
+  if(t!=="printer")setBuzz(false);
+  document.querySelectorAll("#toolSeg button").forEach(function(b){
+    b.classList.toggle("active",b.getAttribute("data-tool")===t);
+  });
+  drawPhoto();
 }
 
 /* auto audience */
 (function autoLoop(){
-  setTimeout(autoLoop,(1500+Math.random()*1700)/speed);
-  if(paused||!$("autoGift").checked||phase!=="slicing")return;
+  setTimeout(autoLoop,1100+Math.random()*1400);
+  if(paused||!$("autoGift").checked||phase!=="slicing"||liveConnected)return;
   var r=Math.random();
   sendGift(r<.78?"rose":r<.93?"heart":"donut",true);
 })();
@@ -794,10 +1070,15 @@ function setSound(on){
 }
 $("btnSound").onclick=function(){setSound(!soundOn)};
 $("soundOn").onchange=function(e){setSound(e.target.checked)};
-$("speed").oninput=function(e){
-  speed=parseFloat(e.target.value);
-  $("speedVal").textContent=speed.toFixed(1)+"×";
-};
+document.querySelectorAll("#toolSeg button").forEach(function(b){
+  b.onclick=function(){ensureAudio();setTool(b.getAttribute("data-tool"))};
+});
+document.querySelectorAll("#speedSeg button").forEach(function(b){
+  b.onclick=function(){
+    speedLevel=parseInt(b.getAttribute("data-speed"),10);
+    document.querySelectorAll("#speedSeg button").forEach(function(x){x.classList.toggle("active",x===b)});
+  };
+});
 function setStageMode(on){
   document.body.classList.toggle("stage-mode",on);
   if(on&&document.documentElement.requestFullscreen){
@@ -815,16 +1096,404 @@ document.addEventListener("fullscreenchange",function(){
 document.addEventListener("keydown",function(e){
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   var k=e.key.toLowerCase();
-  if(k==="f")setStageMode(!document.body.classList.contains("stage-mode"));
+  if(k>="1"&&k<="4")setTool(["knifeV","knifeH","hammer","printer"][parseInt(k,10)-1]);
+  else if(k==="f")setStageMode(!document.body.classList.contains("stage-mode"));
   else if(k==="r"){ensureAudio();sendGift("rose",false)}
   else if(k===" "){e.preventDefault();setPaused(!paused)}
 });
+
+
+/* ---------- TikTok LIVE bridge (ws://localhost:8787) ---------- */
+var ws=null,wsConnected=false,liveConnected=false,wsWanted=false;
+function wsLog(html){
+  var box=$("wsLog");
+  if(box.dataset.empty!=="0"){box.innerHTML="";box.dataset.empty="0"}
+  var d=document.createElement("div");d.innerHTML=html;
+  box.appendChild(d);
+  while(box.children.length>40)box.removeChild(box.firstChild);
+  box.scrollTop=box.scrollHeight;
+}
+function setWsStatus(state,text){
+  var pill=$("wsStatus");
+  pill.className="status-pill"+(state==="ok"?" ok":state==="err"?" err":"");
+  $("wsStatusText").textContent=text;
+  $("btnConnect").textContent=wsWanted?"⏹ Ngắt kết nối":"🔌 Kết nối LIVE";
+}
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function resForDiamonds(d){
+  var r=32;
+  TIERS.forEach(function(t){if(d>=t.coin)r=t.res});
+  return r;
+}
+function giftIconFor(d){
+  if(d>=299)return "👑";if(d>=100)return "🎁";if(d>=30)return "🍩";
+  if(d>=10)return "💗";if(d>=5)return "🌹";return "🌹";
+}
+function initialAvatar(name){
+  var c=makeCanvas(480,480),x=c.getContext("2d");
+  var color=AVA_COLORS[Math.abs(name.length*7+(name.charCodeAt(0)||0))%AVA_COLORS.length];
+  var g=x.createLinearGradient(0,0,480,480);g.addColorStop(0,color);g.addColorStop(1,"#123f36");
+  x.fillStyle=g;x.fillRect(0,0,480,480);
+  x.fillStyle="rgba(255,255,255,.92)";x.font="800 230px 'Baloo 2',sans-serif";
+  x.textAlign="center";x.textBaseline="middle";
+  x.fillText((name.replace("@","")[0]||"?").toUpperCase(),240,252);
+  return c;
+}
+function enqueueAvatar(ev,res){
+  var key=(ev.username||"").toLowerCase();
+  var display="@"+(ev.username||"khach");
+  if(current&&current.userKey===key){
+    if(res>current.res&&phase==="slicing"){
+      var p=progress();current.res=res;current.needed=res*6;current.cuts=Math.floor(current.needed*p);
+      renderTiers();renderQueue();updateCounters();
+    }
+    return;
+  }
+  for(var i=0;i<queue.length;i++){
+    if(queue[i].userKey===key){
+      if(res>queue[i].res){queue[i].res=res;queue[i].needed=res*6;renderQueue();renderPlates()}
+      return;
+    }
+  }
+  function pushItem(src,thumb){
+    var item=makeItem(src,display,res,false);
+    item.userKey=key;item.thumb=thumb;
+    var at=queue.findIndex(function(q){return q.demo});
+    if(at<0)queue.push(item);else queue.splice(at,0,item);
+    renderPlates();renderQueue();
+    wsLog("🪵 Avatar <b>"+esc(display)+"</b> đã lên hàng đợi thớt ("+res+"×"+res+")");
+  }
+  if(ev.avatarUrl){
+    var img=new Image();
+    img.onload=function(){pushItem(img,ev.avatarUrl)};
+    img.onerror=function(){var c=initialAvatar(display);pushItem(c,c.toDataURL("image/png"))};
+    img.src=ev.avatarUrl;
+  }else{
+    var c2=initialAvatar(display);pushItem(c2,c2.toDataURL("image/png"));
+  }
+}
+function handleGiftEvent(ev){
+  var diamonds=Math.max(1,(ev.diamondCount||1)*(ev.repeatCount||1));
+  var res=resForDiamonds(diamonds);
+  var cuts=Math.max(30,diamonds*30);
+  var name=ev.nickname||ev.username||"Khán giả";
+  giftPop(name,"đã gửi "+(ev.giftName||"quà")+" · "+diamonds+"💎",giftIconFor(diamonds),ev.repeatCount||1,ev.avatarUrl);
+  wsLog("🎁 <b>"+esc(name)+"</b> tặng "+esc(ev.giftName||"quà")+" ×"+(ev.repeatCount||1)+" ("+diamonds+" kim cương) → +"+fmt(cuts)+" nhát, avatar "+res+"×"+res);
+  enqueueAvatar(ev,res);
+  if(phase==="slicing")addCuts(cuts);else carryCuts+=cuts;
+  ensureAudio();
+}
+function chatPop(ev){
+  var feed=$("giftFeed");
+  var d=document.createElement("div");d.className="chat-pop";
+  d.innerHTML=(ev.avatarUrl?'<img alt="">':"")+'<span class="cmsg"><b></b> <span></span></span>';
+  if(ev.avatarUrl)d.querySelector("img").src=ev.avatarUrl;
+  d.querySelector("b").textContent=ev.nickname||ev.username||"";
+  d.querySelector(".cmsg span").textContent=ev.comment||"";
+  feed.appendChild(d);
+  while(feed.children.length>2)feed.removeChild(feed.firstChild);
+  setTimeout(function(){d.style.opacity="0";setTimeout(function(){d.remove()},500)},3800);
+}
+function handleBridgeEvent(ev){
+  if(!ev||!ev.type)return;
+  if(ev.type==="gift")handleGiftEvent(ev);
+  else if(ev.type==="chat"){
+    chatPop(ev);
+    wsLog("💬 <b>"+esc(ev.nickname||ev.username)+"</b>: "+esc(ev.comment||""));
+    if(phase==="slicing")addCuts(3);
+  }
+  else if(ev.type==="like"){
+    if(phase==="slicing")addCuts(Math.min(40,ev.likeCount||1));
+  }
+  else if(ev.type==="follow"||ev.type==="share"){
+    giftPop(ev.nickname||ev.username||"Khán giả",ev.type==="follow"?"đã theo dõi ❤️":"đã chia sẻ LIVE",ev.type==="follow"?"➕":"↗️",1,ev.avatarUrl);
+    wsLog((ev.type==="follow"?"➕ <b>":"↗️ <b>")+esc(ev.nickname||ev.username)+"</b> "+(ev.type==="follow"?"đã theo dõi":"đã chia sẻ"));
+    if(phase==="slicing")addCuts(20);
+  }
+  else if(ev.type==="status"){
+    wsLog("📡 "+esc(ev.message||ev.state));
+    if(ev.state==="connected"){
+      liveConnected=true;
+      setWsStatus("ok","Đã nối LIVE @"+(ev.username||"")+" — quà thật đang vào game");
+      $("autoGift").checked=false;
+    }else if(ev.state==="connecting"){
+      setWsStatus("wait","Đang nối vào LIVE @"+(ev.username||"")+"…");
+    }else if(ev.state==="ended"){
+      liveConnected=false;setWsStatus("err","LIVE đã kết thúc");
+    }else if(ev.state==="error"){
+      liveConnected=false;setWsStatus("err","Cầu nối báo lỗi — xem nhật ký bên dưới");
+    }
+  }
+}
+function connectBridge(){
+  var user=($("ttUser").value||"heu.kuro").trim().replace(/^@/,"")||"heu.kuro";
+  wsWanted=true;
+  setWsStatus("wait","Đang tìm cầu nối trên máy này (localhost:8787)…");
+  wsLog("🔌 Đang nối ws://localhost:8787, username <b>@"+esc(user)+"</b>…");
+  try{ws=new WebSocket("ws://localhost:8787")}catch(e){ws=null}
+  if(!ws){bridgeFailed();return}
+  ws.onopen=function(){
+    wsConnected=true;
+    setWsStatus("wait","Đã gặp cầu nối — đang vào LIVE @"+user+"…");
+    wsLog("✅ Đã gặp cầu nối trên máy tính. Đang chờ vào phòng LIVE…");
+    ws.send(JSON.stringify({type:"hello",username:user}));
+  };
+  ws.onmessage=function(m){
+    try{handleBridgeEvent(JSON.parse(m.data))}catch(e){}
+  };
+  ws.onerror=function(){};
+  ws.onclose=function(){
+    var was=wsConnected;
+    wsConnected=false;liveConnected=false;ws=null;
+    if(wsWanted){wsWanted=false;bridgeFailed(was)}
+    else setWsStatus("wait","Chưa nối — đang giả lập");
+  };
+}
+function bridgeFailed(wasConnected){
+  setWsStatus("err","Chưa thấy cầu nối — game vẫn chạy giả lập");
+  wsLog("❌ <b>Không nối được cầu nối.</b> Kiểm tra: 1) Đã tải zip + giải nén chưa? 2) Đã chạy <b>npm i</b> rồi <b>node bridge.js "+esc(($("ttUser").value||"heu.kuro").trim().replace(/^@/,""))+"</b> chưa? 3) App này phải mở trên <b>cùng máy tính</b> đang chạy cầu nối. 4) Đang LIVE thật chưa?");
+  if(wasConnected)wsLog("⚠️ Cầu nối vừa đứt — chạy lại bridge.js rồi bấm Kết nối LIVE.");
+}
+$("btnConnect").onclick=function(){
+  ensureAudio();
+  if(wsWanted&&ws){wsWanted=false;ws.close();setWsStatus("wait","Chưa nối — đang giả lập");wsLog("⏹ Đã ngắt kết nối theo yêu cầu.");return}
+  connectBridge();
+};
+$("ttUser").addEventListener("input",function(){
+  var u=($("ttUser").value||"heu.kuro").trim().replace(/^@/,"")||"heu.kuro";
+  $("bridgeCmd").textContent="node bridge.js "+u;
+});
+$("btnTestGift").onclick=function(){
+  ensureAudio();
+  var name=pickFan(),user=name.toLowerCase().replace(/[^a-z0-9_.]/g,"")||"khach"+Math.floor(Math.random()*999);
+  var c=initialAvatar("@"+user);
+  handleGiftEvent({type:"gift",username:user,nickname:name,avatarUrl:c.toDataURL("image/png"),
+    giftName:"Donut (thử)",diamondCount:30,repeatCount:1});
+  wsLog("🧪 Đây là quà thử theo đúng định dạng cầu nối gửi về.");
+};
+
+/* ---------- bridge zip download (stored, no library) ---------- */
+var BRIDGE_JS=`/* Pixel Slice LIVE - cau noi TikTok LIVE
+   Chay:  npm i   (lan dau)   roi   node bridge.js heu.kuro
+   App Pixel Slice se noi vao ws://localhost:8787 de nhan qua/chat that. */
+const { WebSocketServer } = require('ws');
+
+let TikTokLib;
+try { TikTokLib = require('tiktok-live-connector'); }
+catch (e) { console.error('Chua cai thu vien. Chay: npm i'); process.exit(1); }
+const ConnectionClass = TikTokLib.TikTokLiveConnection || TikTokLib.WebcastPushConnection;
+const EV = TikTokLib.WebcastEvent || {};
+const evName = (key, fallback) => EV[key] || fallback;
+
+const PORT = 8787;
+let username = (process.argv[2] || 'heu.kuro').replace(/^@/, '');
+let tiktok = null;
+let clients = new Set();
+let streaks = {}; // user+gift -> last repeatCount da gui
+
+function broadcast(obj) {
+  const msg = JSON.stringify(obj);
+  clients.forEach(ws => { if (ws.readyState === 1) ws.send(msg); });
+}
+function status(state, message) {
+  console.log('[trang thai]', state, message || '');
+  broadcast({ type: 'status', state, message: message || '', username });
+}
+
+/* Chuan hoa du lieu ca ban cu (phang) va ban moi (long nhau) */
+function userOf(d) {
+  const u = (d && d.user) || d || {};
+  return {
+    username: u.uniqueId || u.unique_id || d.uniqueId || 'khach',
+    nickname: u.nickname || d.nickname || u.uniqueId || 'Khach',
+    avatarUrl: u.profilePictureUrl || u.profile_picture_url ||
+      (u.avatarThumb && u.avatarThumb.urlList && u.avatarThumb.urlList[0]) ||
+      (u.avatar_thumb && u.avatar_thumb.url_list && u.avatar_thumb.url_list[0]) ||
+      d.profilePictureUrl || ''
+  };
+}
+function giftOf(d) {
+  const g = d.giftDetails || d.gift || {};
+  return {
+    giftName: d.giftName || g.giftName || g.name || g.describe || 'Qua tang',
+    diamondCount: d.diamondCount || g.diamondCount || g.diamond_count || 1,
+    repeatCount: d.repeatCount || g.repeatCount || g.repeat_count || 1,
+    repeatEnd: d.repeatEnd !== undefined ? d.repeatEnd : (g.repeatEnd !== undefined ? g.repeatEnd : g.repeat_end),
+    giftType: d.giftType || g.giftType || g.gift_type || 0,
+    giftId: d.giftId || g.giftId || g.id || 0
+  };
+}
+
+function connectTikTok() {
+  if (tiktok) { try { tiktok.disconnect(); } catch (e) {} tiktok = null; }
+  streaks = {};
+  status('connecting', 'Dang noi vao LIVE cua @' + username + ' ...');
+  tiktok = new ConnectionClass(username, { enableExtendedGiftInfo: true });
+
+  tiktok.on(evName('CHAT', 'chat'), d => {
+    const u = userOf(d);
+    broadcast({ type: 'chat', username: u.username, nickname: u.nickname,
+      avatarUrl: u.avatarUrl, comment: d.comment || d.content || '' });
+  });
+
+  tiktok.on(evName('GIFT', 'gift'), d => {
+    const u = userOf(d), g = giftOf(d);
+    // Qua chuoi (streak): chi gui phan tang them de app cat ngay, khong doi het chuoi
+    let increment = g.repeatCount;
+    const key = u.username + ':' + g.giftId;
+    if (g.giftType === 1) {
+      const last = streaks[key] || 0;
+      increment = Math.max(0, g.repeatCount - last);
+      streaks[key] = g.repeatEnd ? 0 : g.repeatCount;
+      if (increment === 0) return;
+    }
+    console.log('[qua]', u.nickname, 'gui', g.giftName, 'x' + increment,
+      '(' + g.diamondCount + ' kim cuong/qua)');
+    broadcast({ type: 'gift', username: u.username, nickname: u.nickname,
+      avatarUrl: u.avatarUrl, giftName: g.giftName,
+      diamondCount: g.diamondCount, repeatCount: increment });
+  });
+
+  tiktok.on(evName('LIKE', 'like'), d => {
+    const u = userOf(d);
+    broadcast({ type: 'like', username: u.username, nickname: u.nickname,
+      avatarUrl: u.avatarUrl, likeCount: d.likeCount || d.count || 1 });
+  });
+  tiktok.on(evName('FOLLOW', 'follow'), d => {
+    const u = userOf(d);
+    broadcast({ type: 'follow', username: u.username, nickname: u.nickname, avatarUrl: u.avatarUrl });
+  });
+  tiktok.on(evName('SHARE', 'share'), d => {
+    const u = userOf(d);
+    broadcast({ type: 'share', username: u.username, nickname: u.nickname, avatarUrl: u.avatarUrl });
+  });
+  tiktok.on(evName('STREAM_END', 'streamEnd'), () => status('ended', 'LIVE da ket thuc.'));
+  tiktok.on(evName('DISCONNECTED', 'disconnected'), () =>
+    status('error', 'Mat ket noi TikTok. Thu chay lai bridge.js khi dang LIVE.'));
+  tiktok.on('error', err => console.error('[loi TikTok]', err && err.message ? err.message : err));
+
+  tiktok.connect().then(state => {
+    status('connected', 'Da noi LIVE @' + username + ' (room ' +
+      (state && state.roomId ? state.roomId : '?') + '). Qua that se vao game!');
+  }).catch(err => {
+    const m = err && err.message ? err.message : String(err);
+    status('error', 'Khong noi duoc LIVE @' + username + ': ' + m +
+      ' -- kiem tra dang LIVE chua, dung username chua, roi chay lai.');
+  });
+}
+
+const wss = new WebSocketServer({ host: '127.0.0.1', port: PORT });
+wss.on('listening', () => {
+  console.log('Cau noi Pixel Slice dang chay tai ws://localhost:' + PORT);
+  console.log('Mo app Pixel Slice tren may nay va bam "Ket noi LIVE".');
+  connectTikTok();
+});
+wss.on('connection', ws => {
+  clients.add(ws);
+  console.log('[app] Pixel Slice da noi vao cau noi.');
+  ws.send(JSON.stringify({ type: 'status', state: tiktok ? 'connecting' : 'idle',
+    message: 'Da noi cau noi tren may tinh.', username }));
+  ws.on('message', raw => {
+    try {
+      const m = JSON.parse(raw.toString());
+      if (m.type === 'hello' && m.username) {
+        const wanted = String(m.username).replace(/^@/, '').trim();
+        if (wanted && wanted !== username) { username = wanted; connectTikTok(); }
+        else if (wanted) connectTikTok();
+      }
+    } catch (e) {}
+  });
+  ws.on('close', () => clients.delete(ws));
+});
+`;
+var BRIDGE_PKG=`{
+  "name": "pixel-slice-bridge",
+  "version": "1.0.0",
+  "description": "Cau noi TikTok LIVE cho Pixel Slice LIVE",
+  "main": "bridge.js",
+  "scripts": { "start": "node bridge.js heu.kuro" },
+  "dependencies": {
+    "tiktok-live-connector": "^2.0.0",
+    "ws": "^8.18.0"
+  }
+}
+`;
+var BRIDGE_README=`PIXEL SLICE LIVE - CAU NOI TIKTOK LIVE
+======================================
+1. Cai Node.js ban LTS tai nodejs.org (neu may chua co).
+2. Mo thu muc nay, chay 1 lan:   npm i
+3. Bat LIVE TikTok, roi chay:    node bridge.js heu.kuro
+   (doi heu.kuro bang username cua ban; hoac bam dup CHAY-CAU-NOI.bat)
+4. Mo app Pixel Slice tren cung may tinh, bam "Ket noi LIVE".
+   Thay chu xanh "Da noi" la nguoi tang qua se tu len thot cat.
+
+Luu y: day la ket noi khong chinh thuc cua TikTok, co the dut khi
+TikTok thay doi he thong. Dut thi chay lai bridge.js.
+`;
+var BRIDGE_BAT=`@echo off
+cd /d %~dp0
+if not exist node_modules (
+  echo Cai thu vien lan dau, cho chut...
+  call npm i
+)
+echo Dang noi TikTok LIVE @heu.kuro - dung dong cua so nay khi LIVE
+node bridge.js heu.kuro
+pause
+`;
+
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){
+    CRC_TABLE=[];
+    for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRC_TABLE[n]=c>>>0}
+  }
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++)crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function makeZip(files){
+  var enc=new TextEncoder(),chunks=[],central=[],offset=0;
+  files.forEach(function(f){
+    var name=enc.encode(f.name),data=enc.encode(f.text),crc=crc32(data);
+    var head=new DataView(new ArrayBuffer(30));
+    head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);
+    head.setUint32(14,crc,true);head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);
+    head.setUint16(26,name.length,true);
+    chunks.push(new Uint8Array(head.buffer),name,data);
+    var cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+    cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+    cen.setUint16(28,name.length,true);cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),name);
+    offset+=30+name.length+data.length;
+  });
+  var centralSize=central.reduce(function(a,c){return a+c.length},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),{type:"application/zip"});
+}
+$("btnBridge").onclick=function(){
+  var user=($("ttUser").value||"heu.kuro").trim().replace(/^@/,"")||"heu.kuro";
+  var zip=makeZip([
+    {name:"pixel-slice-bridge/bridge.js",text:BRIDGE_JS},
+    {name:"pixel-slice-bridge/package.json",text:BRIDGE_PKG},
+    {name:"pixel-slice-bridge/CHAY-CAU-NOI.bat",text:BRIDGE_BAT.replace(/heu\.kuro/g,user)},
+    {name:"pixel-slice-bridge/HUONG-DAN.txt",text:BRIDGE_README.replace(/heu\.kuro/g,user)}
+  ]);
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(zip);a.download="pixel-slice-bridge.zip";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  wsLog("⬇ Đã tải <b>pixel-slice-bridge.zip</b> — giải nén, chạy npm i, rồi node bridge.js "+esc(user));
+};
 
 /* ---------- start ---------- */
 refillDemos();
 nextPhoto();
 requestAnimationFrame(loop);
-setTimeout(function(){giftPop("ben","đã gửi Hoa hồng","🌹",1);cutQueue+=8},900);
+setTimeout(function(){giftPop("ben","đã gửi Hoa hồng","🌹",1);cutQueue+=30},700);
 </script>
 </body>
 </html>
