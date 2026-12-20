@@ -523,6 +523,7 @@
           <div class="meter" aria-hidden="true"><div id="micFill"></div></div>
           <span id="micLabel">Mức micro: chưa bật nghe</span>
         </div>
+        <div id="micDiag" style="font-size:11.5px;color:#5c6672;margin-top:4px"></div>
       </div>
       <div class="swaprow">
         <span class="swapline"></span>
@@ -1795,6 +1796,7 @@ var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
 var recLastEventAt = 0, recSoundAt = 0, primePendingUntil = 0;
 var autoProbeTimer = null, autoSoundTimer = null;
 var autoDirSince = 0, lastResultAt = 0;
+var lastRecEvent = "chưa có", lastRecError = "", recRestartCount = 0, lastSoundGlobalAt = 0, lastHardRestartAt = 0;
 var pendingRestartDelay = null;
 var wantListening = false;  /* người dùng đang ở một tab nghe */
 var micPaused = false;      /* chỉ Trực tiếp/đọc gợi ý: nghỉ lúc phát tiếng */
@@ -2100,23 +2102,23 @@ function startRecognition(){
   rec.maxAlternatives = 1;
   rec.onstart = function(){
     if(session !== recSessionId) return;
-    recLastEventAt = Date.now();
+    recLastEventAt = Date.now(); lastRecEvent = "bắt đầu nghe";
     pulseMicSignal(0.45);
     updateListeningStatus();
     armAutoProbe(session);
   };
   rec.onaudiostart = function(){
     if(session !== recSessionId) return;
-    recLastEventAt = Date.now(); pulseMicSignal(0.5);
+    recLastEventAt = Date.now(); lastRecEvent = "micro mở"; pulseMicSignal(0.5);
   };
   rec.onsoundstart = function(){
     if(session !== recSessionId) return;
-    recLastEventAt = Date.now(); recSoundAt = Date.now();
+    recLastEventAt = Date.now(); recSoundAt = Date.now(); lastSoundGlobalAt = Date.now(); lastRecEvent = "có tiếng";
     pulseMicSignal(0.82); armAutoSoundProbe(session);
   };
   rec.onspeechstart = function(){
     if(session !== recSessionId) return;
-    recLastEventAt = Date.now(); recSoundAt = Date.now();
+    recLastEventAt = Date.now(); recSoundAt = Date.now(); lastSoundGlobalAt = Date.now(); lastRecEvent = "có giọng nói";
     pulseMicSignal(0.92); armAutoSoundProbe(session);
   };
   rec.onsoundend = function(){ if(session === recSessionId) decayMicSignal(); };
@@ -2124,7 +2126,7 @@ function startRecognition(){
   rec.onresult = function(ev){
     if(session !== recSessionId || !mode || micPaused) return;
     recGotResult = true;
-    recLastEventAt = Date.now();
+    recLastEventAt = Date.now(); lastSoundGlobalAt = Date.now(); lastRecEvent = "ra chữ";
     lastResultAt = Date.now();
     clearAutoProbe(); /* ra chữ rồi: khóa chiều này, không đổi nữa */
     rapidEndCount = 0;
@@ -2143,6 +2145,7 @@ function startRecognition(){
   rec.onerror = function(ev){
     if(session !== recSessionId) return;
     var err = ev.error || "";
+    lastRecError = err; lastRecEvent = "lỗi " + err; recLastEventAt = Date.now();
     if(err === "not-allowed" || err === "service-not-allowed"){
       var m1 = mode;
       stopMode(true);
@@ -2162,6 +2165,7 @@ function startRecognition(){
   };
   rec.onend = function(){
     if(session !== recSessionId) return;
+    lastRecEvent = "phiên kết thúc"; recLastEventAt = Date.now();
     clearAutoProbe();
     recRunning = false;
     if(recognition === rec) recognition = null;
@@ -2172,6 +2176,7 @@ function startRecognition(){
     scheduleRestart(delay);
   };
   recRunning = true;
+  recRestartCount++;
   recStartedAt = Date.now();
   recLastEventAt = Date.now();
   recSoundAt = 0;
@@ -2251,6 +2256,27 @@ setInterval(function(){
     var noStart = nowW - recStartedAt > 4500 && recLastEventAt <= recStartedAt;
     var hung = nowW - recStartedAt > 14000 && nowW - recLastEventAt > 10000 && !interimText;
     if(noStart || hung){
+      stopRecognition(true);
+      scheduleRestart(400);
+    }
+  }
+  /* Chẩn đoán hiện trên màn hình + bật lại hẳn micro nếu lâu không có tiếng */
+  var diag = $("micDiag");
+  if(diag){
+    if(mode && wantListening){
+      var ago = recLastEventAt ? Math.max(0, Math.round((Date.now() - recLastEventAt) / 1000)) : 0;
+      diag.textContent = "Micro: " + (recRunning ? "đang chạy" : "đang bật lại") +
+        " · nghe " + (effDir() === "listen" ? "tiếng Nhật" : "tiếng Việt") +
+        " · " + lastRecEvent + " (" + ago + " giây trước)" +
+        (lastRecError ? " · lỗi gần nhất: " + lastRecError : "") +
+        " · chạm thanh micro để bật lại";
+    } else diag.textContent = "";
+  }
+  if(mode && wantListening && !micPaused && !pendingFinals && !interimText){
+    var nowH = Date.now();
+    var quietSince = Math.max(lastSoundGlobalAt, lastHardRestartAt);
+    if(quietSince && nowH - quietSince > 12000){
+      lastHardRestartAt = nowH;
       stopRecognition(true);
       scheduleRestart(400);
     }
@@ -2369,6 +2395,13 @@ function stopMode(keepStatus){
 }
 
 /* ============ Sự kiện ============ */
+document.querySelector(".meterrow").addEventListener("click", function(){
+  if(!mode || micPaused) return;
+  lastHardRestartAt = Date.now();
+  stopRecognition(true);
+  scheduleRestart(350);
+  setStatus("🎤 Đang bật lại micro… nói thử một câu nhé.", "listening");
+});
 $("btnAuto").addEventListener("click", function(){ startMode("auto"); });
 $("btnListen").addEventListener("click", function(){ startMode("listen"); });
 $("btnSpeak").addEventListener("click", function(){ startMode("speak"); });
