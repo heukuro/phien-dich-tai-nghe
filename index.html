@@ -919,7 +919,7 @@ function translateText(text, sl, tl){
   var key = sl + "|" + tl + "|" + text;
   var cached = translateCache.get(key);
   if(cached) return Promise.resolve(cached);
-  return translateGoogle(text, sl, tl, { timeout: 6000 }).then(function(res){
+  return translateGoogle(text, sl, tl, { timeout: 2800 }).then(function(res){
     cacheSet(key, res);
     return res;
   }).catch(function(e1){
@@ -1800,6 +1800,7 @@ var wantListening = false;  /* người dùng đang ở một tab nghe */
 var micPaused = false;      /* chỉ Trực tiếp/đọc gợi ý: nghỉ lúc phát tiếng */
 var interimText = "", interimDir = null, silenceTimer = null;
 var pendingFinals = "", pendingDir = null; /* các đoạn đã chốt của câu đang nói */
+var prefetchTimer = null;
 var lastCommittedText = "", lastCommittedNorm = "", lastCommittedAt = 0;
 var wakeLock = null;
 
@@ -1928,8 +1929,8 @@ function stopMeter(){
 
 /* ---- Nghe HẾT CÂU rồi mới dịch ----
    Đoạn final không dịch ngay: gom vào bộ đệm câu, chữ hiện dần trên màn
-   hình, chỉ khi người nói ngừng hẳn ~2 giây (hoặc câu có dấu kết thúc và
-   ngừng ~1,2 giây) mới chốt cả câu để dịch + đọc một lần. */
+/*   hình, chỉ khi người nói ngừng hẳn ~1,25 giây (hoặc câu có dấu kết thúc
+   và ngừng ~0,65 giây) mới chốt cả câu để dịch + đọc một lần. */
 function clearSilenceTimer(){
   if(silenceTimer){ clearTimeout(silenceTimer); silenceTimer = null; }
 }
@@ -1951,7 +1952,7 @@ function armSentenceTimer(dir){
   silenceTimer = setTimeout(function(){
     silenceTimer = null;
     commitPendingSentence();
-  }, ended ? 1200 : 2000);
+  }, ended ? 650 : 1250);
 }
 function commitPendingSentence(){
   var text = pendingSentenceText();
@@ -1961,6 +1962,18 @@ function commitPendingSentence(){
   clearSilenceTimer();
   if(text && text.trim().length >= 2) commitText(text, dir, false);
 }
+function prefetchPending(dir){
+  /* Dịch trước câu đang gom (khi chữ tạm ngừng đổi ~0,35 giây) để lúc chốt
+     câu là có bản dịch ngay trong bộ nhớ đệm, không chờ mạng nữa. */
+  if(prefetchTimer) clearTimeout(prefetchTimer);
+  prefetchTimer = setTimeout(function(){
+    prefetchTimer = null;
+    var whole = pendingSentenceText();
+    if(!whole || whole.trim().length < 4) return;
+    var meta = dirMeta(dir);
+    translateText(whole, meta.sl, meta.tl).catch(function(){});
+  }, 350);
+}
 function onInterim(text, dir){
   if(!mode || micPaused || dir !== effDir()) return;
   interimText = text;
@@ -1968,6 +1981,7 @@ function onInterim(text, dir){
   setLiveInterim(pendingSentenceText());
   setStatus("🎤 Đang nghe hết câu… ngừng nói là máy dịch cả câu.", "listening");
   armSentenceTimer(dir);
+  prefetchPending(dir);
 }
 function onFinal(text, dir){
   if(!mode || micPaused || dir !== effDir()) return;
@@ -1977,6 +1991,7 @@ function onFinal(text, dir){
   setLiveInterim(pendingFinals);
   setStatus("🎤 Đang nghe hết câu… ngừng nói là máy dịch cả câu.", "listening");
   armSentenceTimer(dir);
+  prefetchPending(dir);
 }
 function commitText(text, dir, plain){
   text = String(text || "").trim();
