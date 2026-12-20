@@ -203,6 +203,62 @@
       max-height:54dvh}
   }
 
+  /* ---------- Tìm bài + hàng đợi nổi trong chế độ sân khấu ----------
+     Bảng bên trái (bảng Phát · Tune · Thu ở bên phải): tìm bài,
+     thêm vào hàng đợi, đổi thứ tự ngay tại chỗ, khỏi thoát sân
+     khấu. Ẩn/hiện bằng nút Ẩn / phím S; tab sân khấu sạch
+     (?stage=1) mở ra là ẩn sẵn để capture LIVE Studio. */
+  .stage-search,.stage-search-show{display:none}
+  body.stage-only .stage-search{
+    display:flex;flex-direction:column;gap:11px;position:fixed;z-index:56;
+    left:14px;top:14px;width:min(348px,calc(100vw - 28px));
+    max-height:calc(100dvh - 104px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    overflow-y:auto;overscroll-behavior:contain;
+    background:rgba(18,8,28,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--border);border-radius:20px;padding:14px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  body.stage-only.stage-search-hidden .stage-search{display:none}
+  body.guest-mode .stage-search,body.guest-mode .stage-search-show{display:none !important}
+  .stage-search-show{position:fixed;z-index:56;left:14px;
+    bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;
+    border-radius:999px;padding:9px 16px;font-weight:900;opacity:.35}
+  .stage-search-show:hover,.stage-search-show:focus-visible{opacity:1}
+  body.stage-only.stage-search-hidden .stage-search-show{display:inline-flex;align-items:center;gap:7px}
+  .ss-head{display:flex;align-items:center;gap:10px}
+  .ss-head b{font-size:1rem;font-weight:900}
+  .ss-head .qbtn{margin-left:auto;flex:none}
+  .ss-search-row{display:flex;gap:8px}
+  .ss-search-row input{flex:1;min-width:0}
+  .ss-search-row .btn{flex:none;padding:11px 18px}
+  .ss-pref{display:flex;align-items:center;gap:9px;font-weight:800;font-size:.88rem;
+    cursor:pointer;min-height:34px}
+  .ss-pref input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+  .ss-req input{width:100%}
+  .ss-req label.f{margin:0 0 6px;font-size:.83rem}
+  #sdSearchResults .sresult{gap:10px;padding:10px 0}
+  #sdSearchResults .sresult-thumb{width:86px}
+  #sdSearchResults .sresult-title{font-size:.9rem}
+  .ss-queue-title{font-weight:900;font-size:.86rem;color:var(--accent-2);
+    margin:2px 0 0;border-top:1px solid rgba(255,255,255,.12);padding-top:11px}
+  .ss-qitem{display:flex;gap:9px;align-items:flex-start;padding:9px 0;
+    border-top:1px solid rgba(255,255,255,.1)}
+  .ss-qitem:first-of-type{border-top:0}
+  .ss-qnum{flex:none;width:26px;height:26px;border-radius:50%;background:var(--surface-2);
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.78rem}
+  .ss-qitem.playing .ss-qnum{background:var(--accent);color:#fff}
+  .ss-qmain{flex:1;min-width:0}
+  .ss-qtitle{font-weight:800;font-size:.9rem;line-height:1.35;overflow-wrap:anywhere}
+  .ss-qmeta{color:var(--dim);font-size:.78rem;margin-top:2px;line-height:1.45}
+  .ss-qbtns{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+  .ss-qbtns .qbtn{min-height:32px;padding:5px 11px;font-size:.78rem}
+  .ss-qempty{color:var(--dim);font-size:.88rem;line-height:1.6;margin:0}
+  @media (max-width:760px){
+    body.stage-only .stage-search{left:10px;right:10px;width:auto;top:auto;
+      bottom:calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      max-height:58dvh}
+  }
+
   /* ---------- Chỉ video + tune (ẩn lời của app) ---------- */
   .mode-bar{margin-top:14px;background:var(--surface);border:1px solid var(--border);
     border-radius:18px;padding:14px}
@@ -697,6 +753,43 @@
   <p class="sd-hint">Bảng này nằm trên cửa sổ app — nếu LIVE Studio bắt cả cửa sổ, khán giả sẽ thấy bảng. Hát thật thì bấm <b>Ẩn bảng</b> (phím <kbd>H</kbd> hiện lại), tune/thu/phát vẫn chạy.</p>
 </aside>
 <button class="stage-dock-show" id="sdShowBtn" type="button" aria-label="Hiện bảng phát, tune và thu âm (phím H)">Phát · Tune · Thu</button>
+
+<!-- Tìm bài + hàng đợi nổi trong chế độ sân khấu -->
+<aside class="stage-search" id="stageSearch" aria-label="Tìm bài hát và hàng đợi trong chế độ sân khấu">
+  <div class="ss-head">
+    <b>Tìm bài · Hàng đợi</b>
+    <button class="qbtn" id="ssHideBtn" type="button" aria-label="Ẩn bảng tìm bài (phím S)">Ẩn bảng</button>
+  </div>
+  <div>
+    <label class="f" for="sdSearchInput" style="margin-top:0">Tìm bài hát <span class="hint">(gõ tên bài + ca sĩ, Enter hoặc chờ app tự tìm)</span></label>
+    <div class="ss-search-row">
+      <input type="text" id="sdSearchInput" placeholder="Ví dụ: ngọn nến trước gió" autocomplete="off" enterkeyhint="search" />
+      <button class="btn primary" id="sdSearchBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        Tìm
+      </button>
+    </div>
+    <label class="ss-pref" for="sdKaraokePref">
+      <input type="checkbox" id="sdKaraokePref" checked />
+      <span>Ưu tiên bản karaoke</span>
+    </label>
+    <div class="ss-req">
+      <label class="f" for="sdRequester">Tên khán giả xin bài <span class="hint">(nếu có — hiện trên sân khấu)</span></label>
+      <input type="text" id="sdRequester" placeholder="Ví dụ: bạn Minh" autocomplete="off" />
+    </div>
+    <p class="search-status" id="sdSearchStatus" aria-live="polite"></p>
+    <div class="search-results" id="sdSearchResults"></div>
+  </div>
+  <div>
+    <p class="ss-queue-title">Hàng đợi <span id="sdQueueCount"></span></p>
+    <div id="sdQueueList"></div>
+  </div>
+  <p class="sd-hint">Tìm và thêm bài ngay tại đây, nhạc đang hát không bị ngắt. Hát thật thì bấm <b>Ẩn bảng</b> (phím <kbd>S</kbd> hiện lại) để bảng không lọt vào hình LIVE; phím <kbd>H</kbd> ẩn/hiện bảng Phát · Tune · Thu.</p>
+</aside>
+<button class="stage-search-show" id="ssShowBtn" type="button" aria-label="Hiện bảng tìm bài và hàng đợi (phím S)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+  Tìm bài
+</button>
 <div class="wrap">
   <div class="layout">
     <!-- ===== Stage column ===== -->
@@ -780,10 +873,11 @@
             <option value="0.5">0.5×</option><option value="0.75">0.75×</option>
             <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
           </select>
-          <button class="stage-mode-btn" id="stageModeBtn" type="button">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-            Chế độ sân khấu
+          <button class="stage-mode-btn" id="stageModeBtn" type="button" title="Mở sân khấu sạch ở tab riêng (?stage=1) để capture vào TikTok LIVE Studio — hàng đợi hiện tại được mang theo">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H11"/></svg>
+            Sân khấu tab riêng
           </button>
+          <button class="qbtn" id="stageHereBtn" type="button" title="Mở chế độ sân khấu ngay tại tab này (phím F)">Sân khấu tại đây</button>
         </div>
         <div class="seek-row">
           <span id="curTime">0:00</span>
@@ -1088,7 +1182,8 @@
         <h2 id="guideH">Gắn vào TikTok LIVE Studio (trên PC)</h2>
         <p class="sub">Mở app này trong một cửa sổ Chrome riêng trên cùng máy chạy LIVE Studio.</p>
         <ol class="steps">
-          <li>Bấm <b>Chế độ sân khấu</b> ở trên để sân khấu phủ kín cửa sổ.</li>
+          <li>Bấm <b>Sân khấu tab riêng</b> ở trên: sân khấu mở ở một tab Chrome riêng (địa chỉ có <b>?stage=1</b>), sạch trơn để capture — hàng đợi, bài đang hát, tên kênh và màu sân khấu được mang theo; nhạc ở tab này tự tạm dừng để khỏi chồng tiếng, mic/tune thì bật lại ở tab sân khấu. Trong LIVE Studio, Window capture chọn đúng tab <b>“Sân khấu — Karaoke LIVE”</b>. Muốn sân khấu phủ kín ngay tab này thì bấm <b>Sân khấu tại đây</b> (phím <kbd>F</kbd>).</li>
+          <li>Đang ở sân khấu mà khán giả xin bài: bấm nút <b>Tìm bài</b> góc dưới trái (hoặc phím <kbd>S</kbd>) — bảng nổi <b>Tìm bài · Hàng đợi</b> hiện ra, gõ tên bài, bấm <b>Thêm vào hàng đợi</b> kèm tên người xin, đổi thứ tự/xóa bài ngay tại chỗ, nhạc đang hát không ngắt và không phải thoát sân khấu. Xong bấm <b>Ẩn bảng</b> (phím <kbd>S</kbd>) cho hình LIVE sạch lại.</li>
           <li>Hát video karaoke đã có lời chạy sẵn trong video: bật <b>Chỉ video + tune</b> (ngay dưới sân khấu) trước — lời của app ẩn đi, video hiện to nhất trên sân khấu, tune vẫn chạy. Trong Chế độ sân khấu, bảng nổi <b>Phát · Tune · Thu âm</b> cho bật mic, chỉnh tune, thu âm và phát/dừng ngay tại chỗ; hát thật thì bấm <b>Ẩn bảng</b> (phím <kbd>H</kbd>) để bảng không lọt vào hình LIVE.</li>
           <li>Hát theo lời của app: câu đang hát tự <b>tô màu từng chữ theo nhạc kiểu karaoke</b> — hát tới đâu màu chạy tới đó (công tắc <b>Lời chạy kiểu karaoke</b> ngay dưới sân khấu, phím <kbd>K</kbd>, hoặc nút trong bảng nổi khi ở Chế độ sân khấu). Lời có mốc thời gian thì màu chạy khớp từng câu; lời thường chưa có mốc thì app ước lượng — muốn khớp hơn, dùng <b>Chia đều theo bài</b> hoặc <b>Gõ nhịp theo nhạc</b> ở hàng đợi.</li>
           <li>Trong LIVE Studio: <b>Add source → Window capture</b> → chọn cửa sổ Chrome đang mở app này (lấy hình).</li>
@@ -1111,7 +1206,8 @@
           <span><kbd>P</kbd> bài trước</span>
           <span><kbd>M</kbd> tắt tiếng</span>
           <span><kbd>R</kbd> lặp lại</span>
-          <span><kbd>F</kbd> chế độ sân khấu</span>
+          <span><kbd>F</kbd> sân khấu tại đây</span>
+          <span><kbd>S</kbd> tìm bài + hàng đợi trong sân khấu</span>
           <span><kbd>V</kbd> chỉ video + tune (ẩn lời)</span>
           <span class="keys-lyrics"><kbd>K</kbd> lời chạy kiểu karaoke (tô từng chữ)</span>
           <span><kbd>T</kbd> bật / tắt mic tune</span>
@@ -1139,8 +1235,8 @@ function fmt(t){ if(!isFinite(t)||t<0) t=0; t=Math.floor(t);
 var toastTimer=null;
 var ONLINE_APP_URL="https://muse.ai/s/app-karaoke-live-tiktok-78b324ca-xmxc6xagxtkxuxcfw/WQFidgP62NxF2JdWVOvUe0w1IQ4VaXwRRVSx4EFzF4k";
 var IS_FILE_PAGE=(window.location.protocol==="file:");
-function toast(msg){ var el=$("toast"); el.textContent=msg; el.classList.add("show");
-  clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove("show");},3200); }
+function toast(msg,ms){ var el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove("show");},ms||3200); }
 
 /* Equalizer bars */
 (function(){ var eq=$("eq"), colors=["var(--glow)","var(--accent-2)"];
@@ -2227,6 +2323,13 @@ setInterval(function(){
     try{ curTime=ytPlayer.getCurrentTime()||0;
          var d=ytPlayer.getDuration(); if(d) duration=d; }catch(e){}
   }
+  /* Tab sân khấu khôi phục bài đang hát: trình phát sẵn sàng là tua
+     tới đúng vị trí ở tab chính (chỉ một lần). */
+  if(stageSeekAt>0 && activeKind==="yt" && ytPlayer && duration>0){
+    var seekTarget=Math.min(stageSeekAt,Math.max(0,duration-2));
+    stageSeekAt=0;
+    if(seekTarget>3) seekTo(seekTarget);
+  }
   if(pendingEvenId!=null){
     var ps=songs.find(function(s){return s.id===pendingEvenId;});
     if(ps && ps.id===currentId && duration>0){
@@ -2421,11 +2524,37 @@ function flowPanelHtml(song){
       'Chia đều hợp khi hát nhanh; gõ nhịp mất một lượt nghe nhưng khớp từng câu.</p>'+
   '</div>';
 }
+/* Hàng đợi gọn trong bảng nổi sân khấu: cùng dữ liệu với hàng đợi
+   chính, vẽ lại mỗi lần renderQueue() chạy. */
+function renderStageQueue(){
+  var box=$("sdQueueList"); if(!box) return;
+  $("sdQueueCount").textContent=songs.length? "("+songs.length+" bài)" : "";
+  if(!songs.length){
+    box.innerHTML='<p class="ss-qempty">Hàng đợi trống — gõ tên bài ở ô tìm phía trên để thêm bài đầu tiên.</p>';
+    return;
+  }
+  box.innerHTML=songs.map(function(song,i){
+    var playing=song.id===currentId;
+    var meta=[song.artist, song.requester? "Khán giả xin: "+song.requester : "",
+      song.type==="yt"? "YouTube" : "File nhạc"].filter(function(x){return x;}).join(" · ");
+    return '<div class="ss-qitem'+(playing?" playing":"")+'" data-id="'+song.id+'">'+
+      '<div class="ss-qnum">'+(i+1)+'</div><div class="ss-qmain">'+
+      '<div class="ss-qtitle">'+esc(song.title)+
+        (playing?' <span class="tag synced">Đang phát</span>':"")+'</div>'+
+      '<div class="ss-qmeta">'+esc(meta)+'</div>'+
+      '<div class="ss-qbtns">'+
+        '<button class="qbtn play" type="button" data-sq-act="play">Phát</button>'+
+        '<button class="qbtn" type="button" data-sq-act="up" '+(i===0?"disabled":"")+' aria-label="Đưa lên">↑</button>'+
+        '<button class="qbtn" type="button" data-sq-act="down" '+(i===songs.length-1?"disabled":"")+' aria-label="Đưa xuống">↓</button>'+
+        '<button class="qbtn danger" type="button" data-sq-act="remove">Xóa</button>'+
+      '</div></div></div>';
+  }).join("");
+}
 function renderQueue(){
   var box=$("queueList");
   if(!songs.length){
     box.innerHTML='<p class="queue-empty">Hàng đợi trống. Gõ tên bài vào ô <b>Tìm bài hát</b> ở trên để app tự tìm (khỏi copy link), hoặc dán link YouTube / chọn file nhạc — khán giả xin bài nào thì ghi tên người xin vào để hiện trên sân khấu.</p>';
-    updateStageMeta(); return;
+    renderStageQueue(); updateStageMeta(); return;
   }
   box.innerHTML=songs.map(function(song,i){
     var playing=song.id===currentId;
@@ -2479,7 +2608,7 @@ function renderQueue(){
       '</div>'+
       '</div></div>';
   }).join("");
-  updateStageMeta();
+  renderStageQueue(); updateStageMeta();
 }
 function triggerDownload(href, filename){
   var a=document.createElement("a");
@@ -2842,12 +2971,16 @@ function fetchTextTimeout(url,ms){
 var searchCache={}, searchCacheKeys=[], searchSeq=0, searchTimer=null;
 var searchInFlightKey="", currentSearchResults=[];
 function setSearchStatus(msg,cls){
-  var el=$("searchStatus"); el.textContent=msg||"";
-  el.className="search-status "+(cls||"");
+  /* Cùng một dòng trạng thái ở cả ô tìm chính và bảng nổi sân khấu */
+  ["searchStatus","sdSearchStatus"].forEach(function(id){
+    var el=$(id); if(!el) return;
+    el.textContent=msg||"";
+    el.className="search-status "+(cls||"");
+  });
 }
 function renderSearchResults(results){
   currentSearchResults=results;
-  $("searchResults").innerHTML=results.map(function(r,i){
+  var html=results.map(function(r,i){
     var meta=[r.channel, formatDurationLong(r.duration), formatViews(r.views)]
       .filter(function(x){return x;}).join(" · ");
     return '<div class="sresult">'+
@@ -2863,6 +2996,8 @@ function renderSearchResults(results){
         '</div>'+
       '</div></div>';
   }).join("");
+  $("searchResults").innerHTML=html;
+  var sdBox=$("sdSearchResults"); if(sdBox) sdBox.innerHTML=html;
 }
 function runSearch(){
   var raw=$("searchInput").value.replace(/\s+/g," ").trim();
@@ -2882,8 +3017,9 @@ function runSearch(){
   }
   var seq=++searchSeq;
   searchInFlightKey=key;
-  var btn=$("searchBtn");
+  var btn=$("searchBtn"), sdBtn=$("sdSearchBtn");
   btn.disabled=true; btn.textContent="Đang tìm…";
+  if(sdBtn){ sdBtn.disabled=true; sdBtn.textContent="Đang tìm…"; }
   setSearchStatus("Đang tìm “"+query+"” trên YouTube…");
   var sawEmpty=false, failures=[];
   var ordered=SEARCH_SOURCES.slice();
@@ -2897,6 +3033,8 @@ function runSearch(){
     searchInFlightKey="";
     btn.disabled=false;
     btn.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg> Tìm';
+    if(sdBtn){ sdBtn.disabled=false;
+      sdBtn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg> Tìm'; }
   }
   function attempt(i){
     if(seq!==searchSeq) return Promise.resolve(null);
@@ -2962,7 +3100,7 @@ function addSearchResult(idx, playNow){
     if(playNow){
       playSong(existing,true);
       setSearchStatus("Đang phát “"+existing.title+"” (bài này đã có sẵn trong hàng đợi).","ok");
-      if(window.innerWidth<=900)
+      if(window.innerWidth<=900 && !document.body.classList.contains("stage-only"))
         $("stage").scrollIntoView({behavior:"smooth",block:"start"});
     } else {
       setSearchStatus("Bài “"+existing.title+"” đã có trong hàng đợi ở vị trí "+
@@ -2977,12 +3115,12 @@ function addSearchResult(idx, playNow){
   var song=newSong({type:"yt",ytId:r.videoId,title:parts.title,
     artist:parts.artist,titleSegments:parts.segments,rawTitle:r.title,
     requester:requester,durationSec:r.duration||0});
-  if(requester) $("requester").value="";
+  if(requester){ $("requester").value=""; $("sdRequester").value=""; }
   afterAdd([song],playNow);
   if(playNow){
     setSearchStatus("Đang phát “"+song.title+"”"+(song.artist?" — "+song.artist:"")+
       ". Nếu video chưa có tiếng, bấm nút hồng “Bấm để phát có tiếng” trên sân khấu.","ok");
-    if(window.innerWidth<=900)
+    if(window.innerWidth<=900 && !document.body.classList.contains("stage-only"))
       $("stage").scrollIntoView({behavior:"smooth",block:"start"});
   } else {
     setSearchStatus(hadCurrent
@@ -2997,28 +3135,81 @@ $("searchBtn").addEventListener("click",function(){
 $("searchInput").addEventListener("keydown",function(e){
   if(e.key==="Enter"){ e.preventDefault(); clearTimeout(searchTimer); runSearch(); }
 });
-$("searchInput").addEventListener("input",function(){
+function onSearchInput(){
   /* Gõ xong ngừng tay ~0,9 giây là app tự tìm; gõ tiếp thì hủy hẹn cũ
-     để khỏi tìm dồn dập từng ký tự. */
+     để khỏi tìm dồn dập từng ký tự. Ô tìm chính và ô trong sân khấu
+     luôn giữ cùng một nội dung. */
   clearTimeout(searchTimer);
-  var raw=this.value.trim();
+  var raw=$("searchInput").value.trim();
   if(!raw){
     searchSeq++; searchInFlightKey="";
     renderSearchResults([]); setSearchStatus("");
-    var btn=$("searchBtn"); btn.disabled=false;
+    $("searchBtn").disabled=false; $("sdSearchBtn").disabled=false;
     return;
   }
   if(raw.length>=3) searchTimer=setTimeout(runSearch,900);
+}
+$("searchInput").addEventListener("input",function(){
+  $("sdSearchInput").value=this.value; onSearchInput();
+});
+$("sdSearchInput").addEventListener("input",function(){
+  $("searchInput").value=this.value; onSearchInput();
+});
+$("sdSearchInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){ e.preventDefault(); clearTimeout(searchTimer); runSearch(); }
+});
+$("sdSearchBtn").addEventListener("click",function(){
+  clearTimeout(searchTimer); runSearch();
+});
+$("sdRequester").addEventListener("input",function(){
+  $("requester").value=this.value;
+});
+$("requester").addEventListener("input",function(){
+  $("sdRequester").value=this.value;
 });
 $("karaokePref").addEventListener("change",function(){
+  $("sdKaraokePref").checked=this.checked;
   if($("searchInput").value.trim().length>=3){
     clearTimeout(searchTimer); runSearch();
   }
 });
-$("searchResults").addEventListener("click",function(ev){
+$("sdKaraokePref").addEventListener("change",function(){
+  $("karaokePref").checked=this.checked;
+  if($("searchInput").value.trim().length>=3){
+    clearTimeout(searchTimer); runSearch();
+  }
+});
+function onSearchResultsClick(ev){
   var btn=ev.target.closest("[data-sact]"); if(!btn) return;
   addSearchResult(+btn.getAttribute("data-idx"),
     btn.getAttribute("data-sact")==="play");
+}
+$("searchResults").addEventListener("click",onSearchResultsClick);
+$("sdSearchResults").addEventListener("click",onSearchResultsClick);
+/* Hàng đợi gọn trong sân khấu: bấm nút nào thì chạy đúng nút đó ở
+   hàng đợi chính (phát / lên / xuống / xóa dùng chung một logic). */
+$("sdQueueList").addEventListener("click",function(ev){
+  var btn=ev.target.closest("[data-sq-act]"); if(!btn || btn.disabled) return;
+  var item=ev.target.closest(".ss-qitem"); if(!item) return;
+  var mainBtn=document.querySelector(
+    '.qitem[data-id="'+item.getAttribute("data-id")+'"] [data-act="'+
+    btn.getAttribute("data-sq-act")+'"]');
+  if(mainBtn) mainBtn.click();
+});
+/* Ẩn/hiện bảng tìm bài trong sân khấu (phím S). Màn hẹp hai bảng nổi
+   chồng nhau nên mở bảng này thì ẩn bảng Phát · Tune · Thu. */
+function setStageSearchHidden(hidden){
+  document.body.classList.toggle("stage-search-hidden",!!hidden);
+  if(!hidden && window.innerWidth<=900)
+    document.body.classList.add("stage-dock-hidden");
+}
+$("ssHideBtn").addEventListener("click",function(){
+  setStageSearchHidden(true);
+  toast("Đã ẩn bảng tìm bài — bấm phím S hoặc nút “Tìm bài” để hiện lại.");
+});
+$("ssShowBtn").addEventListener("click",function(){
+  setStageSearchHidden(false);
+  setTimeout(function(){ try{$("sdSearchInput").focus({preventScroll:true});}catch(e){} },60);
 });
 
 /* ---------- Transport controls ---------- */
@@ -3071,8 +3262,18 @@ $("unmuteBtn").addEventListener("click",function(){
 
 /* ---------- Stage mode / themes / name ---------- */
 var fsEntered=false;
+var stageSeekAt=0; /* tab sân khấu: tua tới vị trí đang hát ở tab chính */
 function setStageOnly(on){
   document.body.classList.toggle("stage-only",on);
+  /* Vào sân khấu tại đây là thấy ngay bảng tìm bài (phím S ẩn đi);
+     tab sân khấu sạch ?stage=1 thì ẩn sẵn, xem initStageTab(). */
+  if(on){
+    document.body.classList.remove("stage-search-hidden");
+    /* Màn hẹp hai bảng nổi chồng nhau: hiện bảng tìm bài trước,
+       bảng Phát · Tune · Thu mở bằng nút của nó / phím H. */
+    if(window.innerWidth<=900)
+      document.body.classList.add("stage-dock-hidden");
+  }
   if(on){ var el=document.documentElement;
     /* Fullscreen is a bonus; stage-only CSS must stay even if the browser
        refuses fullscreen (Window Capture only needs the stage filling the window). */
@@ -3083,8 +3284,150 @@ function setStageOnly(on){
   else if(document.fullscreenElement && document.exitFullscreen)
     document.exitFullscreen().catch(function(){});
 }
-$("stageModeBtn").addEventListener("click",function(){ setStageOnly(true); });
+/* ----- Sân khấu ở tab riêng (?stage=1) -----
+   Nút "Sân khấu tab riêng" mở app ở tab mới với ?stage=1: tab đó chỉ
+   hiện sân khấu sạch để Window capture vào LIVE Studio. Hàng đợi
+   (bài YouTube), bài đang hát + vị trí, tên kênh, màu, chế độ video/
+   karaoke được gói vào phần #s=... của địa chỉ để mang sang tab mới
+   (file nhạc trong máy không mang sang được). Trong tab sân khấu vẫn
+   tìm/thêm bài được bằng bảng nổi phím S, tune/thu bằng phím H. */
+function encodeStageState(obj){
+  var b64=btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  return b64.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeStageState(code){
+  var b64=String(code||"").replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4) b64+="=";
+  return JSON.parse(decodeURIComponent(escape(atob(b64))));
+}
+function buildStageState(){
+  var ytSongs=songs.filter(function(s){return s.type==="yt" && s.ytId;});
+  var lyricsBudget=30000;
+  var list=ytSongs.slice(0,50).map(function(s){
+    var item={ytId:s.ytId,title:String(s.title||"").slice(0,160),
+      artist:String(s.artist||"").slice(0,120),
+      requester:String(s.requester||"").slice(0,60),
+      rawTitle:String(s.rawTitle||"").slice(0,200),
+      durationSec:s.durationSec||0};
+    /* Mang theo lời đã có (kể cả lời gõ nhịp/chia đều) nếu không quá dài;
+       bài nào không mang được, tab sân khấu tự tra lại. */
+    if(s.lyricsRaw && s.lyricsRaw.length<=8000 &&
+       s.lyricsRaw.length<=lyricsBudget){
+      item.lyrics=s.lyricsRaw; lyricsBudget-=s.lyricsRaw.length;
+    }
+    return item;
+  });
+  var curIdx=ytSongs.findIndex(function(s){return s.id===currentId;});
+  var rootStyle=document.documentElement.style;
+  return {v:1,
+    name:$("stageNameIn").value.trim().slice(0,40),
+    bg:rootStyle.getPropertyValue("--stage-bg")||"",
+    glow:rootStyle.getPropertyValue("--glow")||"",
+    videoTune:videoTuneMode?1:0, karaoke:karaokeMode?1:0,
+    volume:volume, repeat:repeatMode,
+    cur:curIdx, t:curIdx>=0? Math.floor(nowTime()) : 0,
+    songs:list};
+}
+function openStageTab(){
+  if(IS_FILE_PAGE){
+    setStageOnly(true);
+    toast("Đang mở bản tải về trong máy nên không mở tab sân khấu riêng được (YouTube cũng báo lỗi 153 ở bản này) — đã mở sân khấu ngay tại đây. Mở app bằng link online rồi bấm Sân khấu tab riêng nhé.",6000);
+    return;
+  }
+  var state=buildStageState();
+  var code="";
+  try{ code=encodeStageState(state); }catch(e){ code=""; }
+  /* Địa chỉ tương đối "?stage=1#s=...": tab mới mở đúng trang này ở
+     bất kỳ nơi nào app đang chạy (GitHub Pages, link online...).
+     Trong khung app khác thì mở link online công khai ở tab riêng,
+     giống nút mở tab riêng để bật mic. */
+  var url=inIframe()
+    ? ONLINE_APP_URL+"?stage=1"+(code? "#s="+code : "")
+    : "?stage=1"+(code? "#s="+code : "");
+  var win=null;
+  try{ win=window.open(url,"_blank"); }catch(e){ win=null; }
+  if(!win){
+    setStageOnly(true);
+    toast("Trình duyệt chặn mở tab mới — đã mở sân khấu ngay tại tab này (tìm bài bằng phím S). Muốn tab riêng, cho phép pop-up cho trang này rồi bấm lại.",6000);
+    return;
+  }
+  try{ win.focus(); }catch(e){}
+  var skipped=songs.length-state.songs.length;
+  var wasPlaying=isPlaying;
+  if(wasPlaying) pause(); /* khỏi 2 tab cùng phát chồng tiếng */
+  toast("Đã mở sân khấu ở tab riêng"+(state.songs.length?
+      " (mang theo "+state.songs.length+" bài trong hàng đợi)" : "")+
+    ". Capture tab “Sân khấu — Karaoke LIVE” trong LIVE Studio; tìm/thêm bài ở tab đó bằng phím S, tune/thu bằng phím H."+
+    (wasPlaying? " Nhạc ở tab này đã tạm dừng để khỏi chồng tiếng — bấm nút hồng ở tab sân khấu để phát có tiếng." : "")+
+    (skipped>0? " Lưu ý: "+skipped+" bài file nhạc không mang sang tab mới được." : "")+
+    " Mic/tune bật lại ở tab sân khấu nếu bạn dùng.",8000);
+}
+$("stageModeBtn").addEventListener("click",openStageTab);
+$("stageHereBtn").addEventListener("click",function(){ setStageOnly(true); });
 $("exitStageBtn").addEventListener("click",function(){ setStageOnly(false); });
+/* Tab mở bằng ?stage=1: vào thẳng sân khấu sạch (hai bảng nổi ẩn sẵn,
+   hiện bằng phím S/H), khôi phục hàng đợi gói trong #s=... nếu có. */
+function initStageTab(){
+  var params;
+  try{ params=new URLSearchParams(window.location.search); }catch(e){ return; }
+  if(params.get("stage")!=="1" || params.has("guest")) return;
+  document.body.classList.add("stage-only","stage-dock-hidden","stage-search-hidden");
+  document.title="Sân khấu — Karaoke LIVE";
+  var state=null;
+  try{
+    var m=/(?:^#|&)s=([A-Za-z0-9_-]+)/.exec(window.location.hash||"");
+    if(m) state=decodeStageState(m[1]);
+  }catch(e){ state=null; }
+  if(!state || state.v!==1) return;
+  if(state.name){
+    $("stageNameIn").value=state.name;
+    $("stageNameOut").textContent=state.name;
+  }
+  if(/^radial-gradient\([\d\s%,#a-zA-Z.()]+\)$/.test(state.bg||""))
+    document.documentElement.style.setProperty("--stage-bg",state.bg);
+  if(/^#[0-9a-fA-F]{3,8}$/.test(state.glow||""))
+    document.documentElement.style.setProperty("--glow",state.glow);
+  if(typeof state.volume==="number" && isFinite(state.volume)){
+    volume=Math.min(1,Math.max(0,state.volume));
+    $("volRange").value=Math.round(volume*100);
+    $("sdVolRange").value=Math.round(volume*100);
+  }
+  if(state.repeat===1 || state.repeat===2){
+    repeatMode=state.repeat;
+    $("repeatBtn").setAttribute("aria-pressed","true");
+  }
+  setKaraokeMode(state.karaoke!==0,true);
+  if(state.videoTune) setVideoTuneMode(true,true);
+  var restored=[];
+  (Array.isArray(state.songs)? state.songs : []).slice(0,50).forEach(function(item){
+    if(!item || !/^[A-Za-z0-9_-]{6,20}$/.test(item.ytId||"")) return;
+    var song=newSong({type:"yt",ytId:item.ytId,
+      title:String(item.title||"Chưa rõ tên bài (YouTube)").slice(0,160),
+      artist:String(item.artist||"").slice(0,120),
+      requester:String(item.requester||"").slice(0,60),
+      rawTitle:String(item.rawTitle||"").slice(0,200),
+      durationSec:+item.durationSec||0});
+    if(typeof item.lyrics==="string" && item.lyrics && item.lyrics.length<=8000)
+      setLyrics(song,item.lyrics,"tab-san-khau");
+    restored.push(song);
+  });
+  renderQueue();
+  if(restored.length){
+    var cur=restored[state.cur] || restored[0];
+    if(restored[state.cur] && +state.t>3) stageSeekAt=+state.t;
+    playSong(cur,true);
+    if(!videoTuneMode){
+      var fetched=0;
+      restored.forEach(function(song){
+        if(song!==cur && !song.lines.length && fetched<10){
+          fetched++;
+          fetchLyrics(song,{quiet:true});
+        }
+      });
+    }
+  }
+  updateStageMeta();
+}
 document.addEventListener("fullscreenchange",function(){
   if(document.fullscreenElement) fsEntered=true;
   else if(fsEntered){ fsEntered=false; document.body.classList.remove("stage-only"); }
@@ -3117,7 +3460,7 @@ THEMES.forEach(function(t,i){
 
 /* ---------- Chỉ video + tune ---------- */
 var addSubNormal=$("addSub").innerHTML, queueSubNormal=$("queueSub").innerHTML;
-function setVideoTuneMode(on){
+function setVideoTuneMode(on,silent){
   videoTuneMode=!!on;
   document.body.classList.toggle("video-tune",videoTuneMode);
   $("videoTuneBtn").setAttribute("aria-checked",videoTuneMode);
@@ -3137,14 +3480,14 @@ function setVideoTuneMode(on){
   }
   renderQueue(); renderLyrics(true);
   if(!videoTuneMode && curSong()) maybeAutoFetchLyrics(curSong());
-  toast(videoTuneMode
+  if(!silent) toast(videoTuneMode
     ? "Đã bật Chỉ video + tune — đã ẩn lời của app."
     : "Đã tắt Chỉ video + tune — phần lời hiện lại.");
 }
 $("videoTuneBtn").addEventListener("click",function(){ setVideoTuneMode(!videoTuneMode); });
 
 /* ---------- Lời chạy kiểu karaoke: công tắc ---------- */
-function setKaraokeMode(on){
+function setKaraokeMode(on,silent){
   karaokeMode=!!on;
   $("karaokeBtn").setAttribute("aria-checked",karaokeMode);
   $("karaokeState").textContent=karaokeMode? "Đang bật" : "Đang tắt";
@@ -3156,7 +3499,7 @@ function setKaraokeMode(on){
   if(sd){ sd.setAttribute("aria-pressed",karaokeMode);
           sd.textContent=karaokeMode? "Đang bật" : "Đang tắt"; }
   renderLyrics(true);
-  toast(karaokeMode
+  if(!silent) toast(karaokeMode
     ? "Đã bật lời chạy kiểu karaoke — màu tô từng chữ theo nhạc."
     : "Đã tắt lời chạy kiểu karaoke.");
 }
@@ -3195,8 +3538,18 @@ document.addEventListener("keydown",function(e){
   else if(e.key==="v"||e.key==="V") setVideoTuneMode(!videoTuneMode);
   else if(e.key==="k"||e.key==="K") setKaraokeMode(!karaokeMode);
   else if((e.key==="h"||e.key==="H") &&
-          document.body.classList.contains("stage-only"))
-    document.body.classList.toggle("stage-dock-hidden");
+          document.body.classList.contains("stage-only")){
+    var dockHidden=document.body.classList.toggle("stage-dock-hidden");
+    if(!dockHidden && window.innerWidth<=900)
+      document.body.classList.add("stage-search-hidden");
+  }
+  else if((e.key==="s"||e.key==="S") &&
+          document.body.classList.contains("stage-only")){
+    var searchHidden=!document.body.classList.contains("stage-search-hidden");
+    setStageSearchHidden(searchHidden);
+    if(!searchHidden)
+      setTimeout(function(){ try{$("sdSearchInput").focus({preventScroll:true});}catch(err){} },60);
+  }
   else if(e.key==="Escape") setStageOnly(false);
 });
 
@@ -4649,6 +5002,8 @@ $("guestLeaveBtn").addEventListener("click",function(){
   });
   $("sdShowBtn").addEventListener("click",function(){
     document.body.classList.remove("stage-dock-hidden");
+    if(window.innerWidth<=900)
+      document.body.classList.add("stage-search-hidden");
   });
 
   /* Phát nhạc */
@@ -4764,7 +5119,7 @@ $("guestLeaveBtn").addEventListener("click",function(){
   }
   setInterval(syncStageDock,300);
   /* Vào sân khấu là đồng bộ ngay, khỏi chờ nhịp poll đầu tiên */
-  $("stageModeBtn").addEventListener("click",function(){
+  $("stageHereBtn").addEventListener("click",function(){
     setTimeout(syncStageDock,0);
   });
 })();
@@ -4778,6 +5133,7 @@ updateRecUI();
 
 /* Init */
 updateStageMeta(); renderQueue(); renderLyrics(true); updatePlayUI(); updateProgressUI();
+initStageTab(); /* ?stage=1: sân khấu sạch ở tab riêng + khôi phục hàng đợi */
 })();
 </script>
 <script>
