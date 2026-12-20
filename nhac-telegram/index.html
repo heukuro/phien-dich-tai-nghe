@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Nhạc Telegram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+  :root{
+    --bg:#0a1120; --bg2:#0e1830; --surface:#121e36; --surface2:#182747; --line:#22345c;
+    --text:#eaf2ff; --muted:#93a7c9; --accent:#2aabee; --accent2:#7c5cff; --good:#2fd08c;
+    --warn:#ffb648; --bad:#ff6b7a; --chip:#1a2c4f; --player:#0d1830f2; --shadow:0 18px 44px rgba(0,0,0,.42);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#e9f1f9; --bg2:#dcebf7; --surface:#ffffff; --surface2:#f2f7fc; --line:#cfdfef;
+      --text:#10233b; --muted:#5b7292; --accent:#1593d6; --accent2:#6a4de0; --good:#0d9d66;
+      --warn:#b97400; --bad:#d93a4a; --chip:#e3eef9; --player:#fffffff2; --shadow:0 16px 38px rgba(31,78,120,.16);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(900px 420px at 85% -120px, rgba(42,171,238,.30), transparent 60%),
+      radial-gradient(700px 380px at -10% 0%, rgba(124,92,255,.22), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+    color:var(--text); min-height:100vh;
+    padding-bottom:calc(132px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  a{color:var(--accent)}
+  button{font:inherit; cursor:pointer; border:0; color:inherit; background:none}
+  button:disabled{opacity:.45; cursor:default}
+  input,select{font:inherit; color:inherit}
+  .wrap{max-width:1080px; margin:0 auto; padding:18px 16px 28px}
+  /* ---------- hero / fetch box ---------- */
+  .hero{padding:10px 2px 16px}
+  .hero h1{margin:0; font-size:clamp(28px,6vw,42px); font-weight:800; letter-spacing:-.02em; line-height:1.12}
+  .hero h1 .grad{background:linear-gradient(92deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .hero p{margin:8px 0 0; color:var(--muted); font-size:15px; line-height:1.55; max-width:640px}
+  .fetchbox{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px; box-shadow:var(--shadow); margin-top:16px;
+  }
+  .fetchrow{display:flex; gap:10px; flex-wrap:wrap}
+  .fetchrow .field{flex:1 1 260px; display:flex; align-items:center; gap:9px; background:var(--surface2);
+    border:1.5px solid var(--line); border-radius:13px; padding:0 13px; min-height:52px}
+  .fetchrow .field:focus-within{border-color:var(--accent)}
+  .fetchrow .field svg{flex:none; color:var(--muted)}
+  .fetchrow input{flex:1; min-width:0; background:none; border:0; outline:0; font-size:16px; padding:12px 0}
+  .fetchrow input::placeholder{color:var(--muted)}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px;
+    padding:10px 18px; border-radius:13px; font-weight:700; font-size:15px;
+    background:linear-gradient(92deg,var(--accent),#1b8fd0); color:#fff;
+    box-shadow:0 8px 20px rgba(42,171,238,.35); transition:transform .12s ease, filter .12s ease;
+  }
+  .btn:hover{filter:brightness(1.07)} .btn:active{transform:scale(.98)}
+  .btn.ghost{background:var(--chip); color:var(--text); box-shadow:none; border:1px solid var(--line)}
+  .btn.small{min-height:38px; padding:7px 13px; font-size:13.5px; border-radius:11px}
+  .btn svg{flex:none}
+  .samples{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; font-size:13.5px; color:var(--muted)}
+  .chip{
+    display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 13px; border-radius:999px;
+    background:var(--chip); border:1px solid var(--line); font-weight:600; font-size:13.5px; color:var(--text);
+  }
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  .status{margin-top:12px; font-size:14px; line-height:1.55; display:none}
+  .status.show{display:block}
+  .status .box{border-radius:13px; padding:12px 14px; border:1px solid var(--line); background:var(--surface2)}
+  .status.err .box{border-color:var(--bad)} .status.warn .box{border-color:var(--warn)}
+  .status b{display:block; margin-bottom:3px}
+  .status .acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .spin{display:inline-block; width:16px; height:16px; border-radius:50%; flex:none;
+    border:2.5px solid var(--line); border-top-color:var(--accent); animation:sp .7s linear infinite; vertical-align:-3px; margin-right:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  /* ---------- layout ---------- */
+  .layout{display:grid; grid-template-columns:1fr; gap:18px; margin-top:18px; align-items:start}
+  @media (min-width:920px){
+    .layout{grid-template-columns:340px 1fr}
+    .side{position:sticky; top:16px}
+  }
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+  .card + .card{margin-top:16px}
+  .card h2{margin:0 0 10px; font-size:16px; font-weight:800}
+  .card p{margin:0; color:var(--muted); font-size:13.5px; line-height:1.6}
+  .chan{display:none; gap:13px; align-items:center}
+  .chan.show{display:flex}
+  .chan img,.chan .ava{width:58px; height:58px; border-radius:16px; object-fit:cover; flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); display:grid; place-items:center;
+    color:#fff; font-weight:800; font-size:23px}
+  .chan .nm{font-weight:800; font-size:17px; line-height:1.3; overflow-wrap:anywhere}
+  .chan .meta{color:var(--muted); font-size:13px; margin-top:2px; line-height:1.5}
+  .chanacts{display:flex; flex-wrap:wrap; gap:8px; margin-top:13px}
+  .steps{margin:10px 0 0; padding:0; list-style:none; counter-reset:st}
+  .steps li{counter-increment:st; position:relative; padding:0 0 11px 36px; font-size:13.5px; line-height:1.55; color:var(--muted)}
+  .steps li b{color:var(--text)}
+  .steps li::before{content:counter(st); position:absolute; left:0; top:-1px; width:25px; height:25px; border-radius:50%;
+    background:var(--chip); border:1px solid var(--line); display:grid; place-items:center; font-weight:800; font-size:12.5px; color:var(--accent)}
+  .drop{
+    margin-top:12px; border:1.8px dashed var(--line); border-radius:14px; padding:18px 14px; text-align:center;
+    color:var(--muted); font-size:13.5px; line-height:1.55; transition:border-color .15s, background .15s;
+  }
+  .drop.over{border-color:var(--accent); background:var(--surface2)}
+  .drop b{color:var(--text); display:block; font-size:14.5px; margin-bottom:3px}
+  .libacts{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  /* ---------- list ---------- */
+  .toolbar{display:flex; flex-wrap:wrap; gap:9px; align-items:center}
+  .tabs{display:flex; background:var(--surface); border:1px solid var(--line); border-radius:13px; padding:4px; gap:4px}
+  .tabs button{min-height:40px; padding:8px 16px; border-radius:10px; font-weight:700; font-size:14.5px; color:var(--muted)}
+  .tabs button.on{background:linear-gradient(92deg,var(--accent),#1b8fd0); color:#fff}
+  .search{flex:1 1 200px; display:flex; align-items:center; gap:8px; background:var(--surface);
+    border:1px solid var(--line); border-radius:13px; padding:0 12px; min-height:48px}
+  .search:focus-within{border-color:var(--accent)}
+  .search svg{color:var(--muted); flex:none}
+  .search input{flex:1; min-width:0; border:0; outline:0; background:none; font-size:15.5px; padding:10px 0}
+  .filters{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center}
+  .filters .sp{flex:1}
+  .filters select{background:var(--surface); border:1px solid var(--line); border-radius:11px; padding:8px 10px; min-height:38px; font-size:13.5px; font-weight:600}
+  .listhead{display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin:16px 0 10px}
+  .listhead .count{color:var(--muted); font-size:13.5px; font-weight:600}
+  .listhead .sp{flex:1}
+  .tracks{display:flex; flex-direction:column; gap:9px}
+  .track{
+    display:flex; gap:12px; align-items:center; background:var(--surface); border:1px solid var(--line);
+    border-radius:15px; padding:10px 12px; transition:border-color .15s;
+  }
+  .track:hover{border-color:var(--accent)}
+  .track.playing{border-color:var(--accent); background:linear-gradient(0deg,rgba(42,171,238,.10),rgba(42,171,238,.10)),var(--surface)}
+  .cover{width:52px; height:52px; border-radius:12px; flex:none; object-fit:cover; position:relative; overflow:hidden;
+    display:grid; place-items:center; color:#fff}
+  .cover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .cover .eq{display:none; align-items:flex-end; gap:2.5px; height:18px; position:relative; z-index:1}
+  .track.playing .cover .eq{display:flex}
+  .track.playing .cover img{filter:brightness(.55)}
+  .eq i{width:3.5px; background:#fff; border-radius:2px; animation:eq 0.9s ease-in-out infinite}
+  .eq i:nth-child(1){height:60%} .eq i:nth-child(2){height:100%; animation-delay:.18s}
+  .eq i:nth-child(3){height:45%; animation-delay:.36s} .eq i:nth-child(4){height:80%; animation-delay:.09s}
+  body.paused .eq i{animation-play-state:paused}
+  @keyframes eq{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+  .tinfo{flex:1; min-width:0}
+  .ttitle{font-weight:700; font-size:15px; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere}
+  .tsub{color:var(--muted); font-size:12.8px; margin-top:3px; line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .badge{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.02em; padding:2px 8px; border-radius:999px; vertical-align:1px; margin-right:6px}
+  .badge.live{background:rgba(47,208,140,.16); color:var(--good)}
+  .badge.doc{background:rgba(255,182,72,.16); color:var(--warn)}
+  .badge.file{background:rgba(124,92,255,.18); color:var(--accent2)}
+  .tactions{display:flex; gap:4px; flex:none; align-items:center}
+  .iconbtn{width:42px; height:42px; min-height:42px; border-radius:12px; display:grid; place-items:center; color:var(--muted)}
+  .iconbtn:hover{background:var(--chip); color:var(--text)}
+  .iconbtn.saved{color:var(--accent)}
+  .iconbtn.main{background:linear-gradient(135deg,var(--accent),#1b8fd0); color:#fff; width:46px; height:46px; border-radius:50%;
+    box-shadow:0 6px 16px rgba(42,171,238,.4)}
+  .iconbtn.main:hover{filter:brightness(1.08); color:#fff}
+  @media (max-width:560px){
+    .track{gap:10px; padding:9px 10px}
+    .cover{width:46px; height:46px}
+    .iconbtn{width:38px; height:42px}
+    .iconbtn.main{width:44px; height:44px}
+    .hideS{display:none !important}
+  }
+  .empty{background:var(--surface); border:1px dashed var(--line); border-radius:var(--radius);
+    padding:30px 20px; text-align:center; color:var(--muted); line-height:1.65; font-size:14.5px}
+  .empty b{color:var(--text); display:block; font-size:16px; margin-bottom:5px}
+  .empty svg{color:var(--accent); margin-bottom:8px}
+  .morewrap{text-align:center; margin-top:16px}
+  .note{color:var(--muted); font-size:12.8px; line-height:1.6; margin-top:14px}
+  /* ---------- player ---------- */
+  .player{
+    position:fixed; left:0; right:0; bottom:0; z-index:50; background:var(--player);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-top:1px solid var(--line); box-shadow:0 -12px 34px rgba(0,0,0,.28);
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translateY(115%); transition:transform .28s ease;
+  }
+  .player.show{transform:none}
+  .playerin{max-width:1080px; margin:0 auto}
+  .prow{display:flex; align-items:center; gap:12px}
+  .pcover{width:50px; height:50px; border-radius:12px; flex:none; object-fit:cover; display:grid; place-items:center; color:#fff; overflow:hidden; position:relative}
+  .pcover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .pinfo{flex:1; min-width:0}
+  .ptitle{font-weight:800; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .psub{color:var(--muted); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px}
+  .pctrl{display:flex; align-items:center; gap:2px; flex:none}
+  .pctrl .iconbtn{width:44px; height:44px; border-radius:50%}
+  .pctrl .iconbtn.on{color:var(--accent); background:var(--chip)}
+  .pctrl .play{width:54px; height:54px; background:linear-gradient(135deg,var(--accent),#1b8fd0); color:#fff;
+    box-shadow:0 8px 20px rgba(42,171,238,.45)}
+  .pctrl .play:hover{color:#fff; filter:brightness(1.08)}
+  .rep1{position:relative}
+  .rep1::after{content:"1"; position:absolute; top:4px; right:5px; font-size:9.5px; font-weight:800; color:var(--accent)}
+  .seekrow{display:flex; align-items:center; gap:10px; margin-top:7px}
+  .seekrow .tm{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:38px; text-align:center}
+  input[type=range]{-webkit-appearance:none; appearance:none; flex:1; height:26px; background:transparent; cursor:pointer; margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:6px; border-radius:3px;
+    background:linear-gradient(90deg,var(--accent) var(--fill,0%),var(--line) var(--fill,0%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:17px; height:17px; border-radius:50%;
+    background:#fff; border:2.5px solid var(--accent); margin-top:-5.5px; box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  input[type=range]::-moz-range-track{height:6px; border-radius:3px; background:var(--line)}
+  input[type=range]::-moz-range-progress{height:6px; border-radius:3px; background:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:#fff; border:2.5px solid var(--accent)}
+  .speedbtn{font-size:12.5px; font-weight:800; color:var(--muted); min-width:44px; height:38px; border-radius:10px}
+  .speedbtn:hover{background:var(--chip); color:var(--text)}
+  .vol{display:flex; align-items:center; gap:4px; flex:none}
+  .vol input[type=range]{width:82px; flex:none}
+  @media (max-width:640px){ .vol,.pcover{display:none} .pctrl .iconbtn{width:40px} }
+  .toast{
+    position:fixed; left:50%; bottom:calc(150px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px); z-index:60; background:var(--surface2); color:var(--text);
+    border:1px solid var(--line); border-radius:13px; padding:11px 17px; font-size:14px; font-weight:600;
+    box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .22s, transform .22s;
+    max-width:min(92vw,480px); text-align:center; line-height:1.5;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important} }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.4 18.8 19c-.23 1.03-.85 1.28-1.72.8l-4.76-3.51-2.3 2.21c-.25.26-.47.47-.96.47l.35-4.96 9.03-8.16c.39-.35-.09-.54-.61-.2L6.66 12.7 1.85 11.2c-1.05-.33-1.07-1.05.22-1.55l18.83-7.26c.87-.32 1.63.2 1.35 1.55l-.35-.54Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.03 1.03 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5.7v12.6c0 .77.84 1.25 1.5.85l8.4-6.3a1 1 0 0 0 0-1.7L7.5 4.85A1 1 0 0 0 6 5.7Z"/><rect x="16.6" y="4.8" width="2.7" height="14.4" rx="1.2"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24" fill="currentColor"><path d="M18 5.7v12.6c0 .77-.84 1.25-1.5.85l-8.4-6.3a1 1 0 0 1 0-1.7l8.4-6.3A1 1 0 0 1 18 5.7Z"/><rect x="4.7" y="4.8" width="2.7" height="14.4" rx="1.2"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.5h4.5V8"/><path d="M4 20 20.5 3.5"/><path d="M16 20.5h4.5V16"/><path d="m14.5 14.5 6 6"/><path d="M4 4l5.5 5.5"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2.5 3.5 3.5-3.5 3.5"/><path d="M3.5 12V9.8A3.8 3.8 0 0 1 7.3 6h13.2"/><path d="m7 21.5-3.5-3.5L7 14.5"/><path d="M20.5 12v2.2a3.8 3.8 0 0 1-3.8 3.8H3.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11.5"/><path d="m6.5 10 5.5 5.5L17.5 10"/><path d="M4 19.5h16"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11V21L12 16.8 6.5 21Z"/></symbol>
+    <symbol id="i-bookmark-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 3.5h11V21L12 16.8 6.5 21Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18.5V5l11-2v13.5"/><circle cx="6.2" cy="18.5" r="2.8"/><circle cx="17.2" cy="16.5" r="2.8"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h5l2 2.5h8A1.5 1.5 0 0 1 21 10v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7a1.5 1.5 0 0 1 1.5-1.5H11"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M21 3.5V8h-4.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9.5 7V4.8A.8.8 0 0 1 10.3 4h3.4a.8.8 0 0 1 .8.8V7"/><path d="M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19Z" fill="currentColor" stroke="none"/><path d="M15 9.5a4 4 0 0 1 0 5"/><path d="M17.8 7a8 8 0 0 1 0 10"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V4"/><path d="m6.5 9.5 5.5-5.5 5.5 5.5"/><path d="M4 19.5h16"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="hero">
+    <h1>Lấy nhạc từ <span class="grad">Telegram</span> về nghe</h1>
+    <p>Dán link kênh hoặc link một bài nhạc công khai (t.me/…), app lấy danh sách bài về để phát ngay, xếp playlist và tải về máy. Chỉ cần link công khai — không đăng nhập Telegram, không mật khẩu, không mã xác thực.</p>
+    <div class="fetchbox">
+      <form class="fetchrow" id="fetchForm">
+        <label class="field">
+          <svg width="19" height="19"><use href="#i-link"/></svg>
+          <input id="linkInput" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
+                 placeholder="Dán link kênh / bài nhạc, vd: t.me/RadioJavan" aria-label="Link kênh hoặc bài nhạc Telegram">
+        </label>
+        <button class="btn" type="submit" id="fetchBtn">
+          <svg width="18" height="18"><use href="#i-send"/></svg> Lấy nhạc
+        </button>
+      </form>
+      <div class="samples" id="samples">
+        <span>Thử kênh mẫu:</span>
+        <button type="button" class="chip" data-sample="RadioJavan">@RadioJavan · nghe ngay</button>
+        <button type="button" class="chip" data-sample="TranceMusic">@TranceMusic · file MP3</button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <section class="card" id="chanCard" hidden>
+        <div class="chan show" id="chanInfo"></div>
+        <div class="chanacts">
+          <button class="btn small" id="playAllBtn"><svg width="15" height="15"><use href="#i-play"/></svg> Phát tất cả</button>
+          <button class="btn small ghost" id="shuffleAllBtn"><svg width="15" height="15"><use href="#i-shuffle"/></svg> Trộn phát</button>
+          <button class="btn small ghost" id="refreshBtn"><svg width="15" height="15"><use href="#i-refresh"/></svg> Làm mới</button>
+          <a class="btn small ghost" id="openChanBtn" target="_blank" rel="noopener" style="text-decoration:none">
+            <svg width="15" height="15"><use href="#i-ext"/></svg> Mở kênh</a>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Nghe file nhạc của bạn</h2>
+        <p>Bài MP3 đầy đủ trên Telegram phải tải trong app Telegram (trang công khai không cho lấy file trực tiếp). Tải xong, gửi file vào đây để nghe bằng playlist của app — hoặc dùng cho bất kỳ file nhạc nào trong máy.</p>
+        <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Chọn file nhạc từ máy">
+          <b><svg width="17" height="17" style="vertical-align:-3px"><use href="#i-folder"/></svg> Chạm để chọn file nhạc</b>
+          hoặc kéo thả file MP3 / M4A / OGG / FLAC / WAV vào đây
+        </div>
+        <input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.ogg,.oga,.flac,.wav,.aac,.opus" multiple hidden>
+      </section>
+
+      <section class="card">
+        <h2>Thư viện của bạn</h2>
+        <p id="libSummary">Chưa lưu bài nào. Bấm biểu tượng dấu trang ở mỗi bài để lưu vào thư viện, phát lại và tải về bất cứ lúc nào trong phiên này.</p>
+        <div class="libacts">
+          <button class="btn small ghost" id="exportBtn"><svg width="15" height="15"><use href="#i-down"/></svg> Xuất thư viện</button>
+          <button class="btn small ghost" id="importBtn"><svg width="15" height="15"><use href="#i-upload"/></svg> Nhập thư viện</button>
+          <input type="file" id="importInput" accept=".json,application/json" hidden>
+        </div>
+        <p class="note">Xuất thư viện ra file để giữ lại: lần sau mở app, bấm “Nhập thư viện” chọn file đó là có lại toàn bộ bài đã lưu. File nhạc tải về máy thì nghe offline thoải mái.</p>
+      </section>
+
+      <section class="card">
+        <h2>Cách lấy nhạc</h2>
+        <ol class="steps">
+          <li>Mở kênh nhạc trong Telegram, chạm tên kênh rồi <b>sao chép link</b> (dạng t.me/tenkenh).</li>
+          <li>Dán link vào ô trên, bấm <b>Lấy nhạc</b>. Bài có nhãn <b>Nghe ngay</b> phát và tải trực tiếp trong app.</li>
+          <li>Bài nhãn <b>MP3 trong Telegram</b>: bấm nút mở để vào đúng bài, tải file trong Telegram rồi gửi vào mục “Nghe file nhạc của bạn”.</li>
+          <li>Kênh riêng tư (link mời t.me/+…) không lấy được từ bên ngoài — hãy tải nhạc trong Telegram rồi gửi file vào app.</li>
+        </ol>
+      </section>
+    </aside>
+
+    <main>
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="Danh sách">
+          <button id="tabChannel" class="on" role="tab" aria-selected="true">Danh sách bài</button>
+          <button id="tabLibrary" role="tab" aria-selected="false">Thư viện <span id="libCount"></span></button>
+        </div>
+        <label class="search">
+          <svg width="18" height="18"><use href="#i-search"/></svg>
+          <input id="searchInput" type="search" placeholder="Tìm bài, ca sĩ trong danh sách…" aria-label="Tìm trong danh sách">
+        </label>
+      </div>
+      <div class="filters" id="filters">
+        <button class="chip on" data-filter="all">Tất cả</button>
+        <button class="chip" data-filter="live">Nghe ngay</button>
+        <button class="chip" data-filter="doc">MP3 trong Telegram</button>
+        <button class="chip" data-filter="file">File của tôi</button>
+        <span class="sp"></span>
+        <select id="sortSel" aria-label="Sắp xếp">
+          <option value="new">Mới nhất trước</option>
+          <option value="old">Cũ nhất trước</option>
+          <option value="az">Tên A–Z</option>
+        </select>
+      </div>
+
+      <div class="listhead">
+        <span class="count" id="listCount"></span>
+        <span class="sp"></span>
+        <button class="btn small ghost" id="chanSearchBtn" hidden>
+          <svg width="15" height="15"><use href="#i-search"/></svg> Tìm trên kênh</button>
+        <button class="btn small ghost" id="saveAllBtn" hidden>
+          <svg width="15" height="15"><use href="#i-bookmark"/></svg> Lưu tất cả</button>
+      </div>
+
+      <div class="tracks" id="trackList"></div>
+      <div class="empty" id="emptyState">
+        <svg width="40" height="40"><use href="#i-music"/></svg>
+        <b>Chưa có bài nào</b>
+        Dán link một kênh nhạc công khai ở trên rồi bấm “Lấy nhạc”,<br>
+        hoặc chọn file nhạc trong máy để nghe ngay.
+      </div>
+      <div class="morewrap">
+        <button class="btn ghost" id="moreBtn" hidden>Tải thêm bài cũ hơn</button>
+      </div>
+      <p class="note" id="listNote" hidden>Link nghe trực tiếp của Telegram có hạn vài giờ. Nếu bài báo lỗi khi phát, bấm “Làm mới” để lấy link mới. Bài MP3 đầy đủ chỉ tải được trong app Telegram — đó là giới hạn của trang công khai, app này không cần và không xin đăng nhập của bạn.</p>
+    </main>
+  </div>
+</div>
+
+<div class="player" id="player" aria-label="Trình phát nhạc">
+  <div class="playerin">
+    <div class="prow">
+      <div class="pcover" id="pCover"><svg width="22" height="22"><use href="#i-music"/></svg></div>
+      <div class="pinfo">
+        <div class="ptitle" id="pTitle">Chưa chọn bài</div>
+        <div class="psub" id="pSub"></div>
+      </div>
+      <div class="pctrl">
+        <button class="iconbtn" id="shuffleBtn" title="Trộn bài" aria-label="Trộn bài"><svg width="20" height="20"><use href="#i-shuffle"/></svg></button>
+        <button class="iconbtn" id="prevBtn" title="Bài trước" aria-label="Bài trước"><svg width="23" height="23"><use href="#i-prev"/></svg></button>
+        <button class="iconbtn play" id="playBtn" title="Phát / tạm dừng" aria-label="Phát hoặc tạm dừng"><svg width="26" height="26" id="playIcon"><use href="#i-play"/></svg></button>
+        <button class="iconbtn" id="nextBtn" title="Bài tiếp" aria-label="Bài tiếp"><svg width="23" height="23"><use href="#i-next"/></svg></button>
+        <button class="iconbtn" id="repeatBtn" title="Lặp bài" aria-label="Lặp bài"><svg width="20" height="20"><use href="#i-repeat"/></svg></button>
+      </div>
+      <div class="vol">
+        <svg width="19" height="19" style="color:var(--muted)"><use href="#i-vol"/></svg>
+        <input type="range" id="volRange" min="0" max="100" value="90" aria-label="Âm lượng">
+      </div>
+    </div>
+    <div class="seekrow">
+      <span class="tm" id="curTime">0:00</span>
+      <input type="range" id="seekRange" min="0" max="1000" value="0" aria-label="Tua bài">
+      <span class="tm" id="durTime">0:00</span>
+      <button class="speedbtn" id="speedBtn" title="Tốc độ phát">1×</button>
+      <button class="iconbtn" id="pDownBtn" title="Tải bài đang phát" aria-label="Tải bài đang phát" style="width:40px;height:40px"><svg width="19" height="19"><use href="#i-down"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+"use strict";
+/* ============================== state ============================== */
+var tracks = new Map();        // id -> track
+var library = new Set();       // ids saved
+var view = "channel";          // channel | library
+var filterKind = "all";
+var sortMode = "new";
+var query = "";
+var currentChannel = null;     // {username,title,avatar,subs}
+var oldestPostId = null;
+var channelQuery = null;       // active ?q= search on channel
+var queue = [];                // ids playable, in play order
+var queuePos = -1;
+var currentId = null;
+var shuffle = false;
+var repeat = 0;                // 0 off, 1 all, 2 one
+var speeds = [1, 1.25, 1.5, 2, 0.75];
+var speedIdx = 0;
+var fetchSeq = 0;
+
+var $ = function(id){ return document.getElementById(id); };
+var audio = $("audio");
+document.body.classList.add("paused");
+
+/* ============================== helpers ============================== */
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function fmtTime(sec){
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  sec = Math.round(sec);
+  var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(s).padStart(2,"0");
+}
+function parseDur(t){
+  if (!t) return null;
+  var p = t.trim().split(":").map(Number);
+  if (p.some(isNaN)) return null;
+  return p.reduce(function(a,b){ return a*60+b; }, 0);
+}
+function fmtDate(iso){
+  if (!iso) return "";
+  var d = new Date(iso);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString("vi-VN", {day:"2-digit", month:"2-digit", year:"numeric"});
+}
+function hueOf(str){
+  var h = 0;
+  for (var i=0;i<str.length;i++) h = (h*31 + str.charCodeAt(i)) % 360;
+  return h;
+}
+function toast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(function(){ t.classList.remove("show"); }, 3400);
+}
+function cleanTitle(t){
+  return (t || "").replace(/\s+/g," ").trim();
+}
+function fileNameOf(track, ext){
+  var base = cleanTitle((track.artist && track.kind !== "file" ? track.artist + " - " : "") + track.title)
+    .replace(/[\\/:*?"<>|#\n\r]+/g, " ").replace(/\s+/g," ").trim().slice(0, 110) || "nhac-telegram";
+  return base + "." + ext;
+}
+function extOfUrl(url){
+  var m = String(url).split("?")[0].match(/\.([a-z0-9]{2,5})$/i);
+  return m ? m[1].toLowerCase() : "mp3";
+}
+
+/* ============================== link parsing ============================== */
+function parseLink(raw){
+  var s = (raw || "").trim();
+  if (!s) return {error:"empty"};
+  if (/t\.me\/(\+|joinchat\/)/i.test(s) || /^\+[\w-]{8,}$/.test(s)) return {error:"private"};
+  s = s.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
+  var m = s.match(/^(?:t\.me|telegram\.me|telegram\.dog)\/(?:s\/)?([A-Za-z][A-Za-z0-9_]{3,31})(?:\/(\d+))?/i);
+  if (m) return {username:m[1], postId:m[2] ? +m[2] : null};
+  m = s.match(/^@?([A-Za-z][A-Za-z0-9_]{3,31})$/);
+  if (m) return {username:m[1], postId:null};
+  return {error:"bad"};
+}
+
+/* ============================== fetching t.me/s ============================== */
+function fetchWithTimeout(url, ms){
+  var ctl = new AbortController();
+  var timer = setTimeout(function(){ ctl.abort(); }, ms);
+  return fetch(url, {signal: ctl.signal}).then(function(r){
+    clearTimeout(timer);
+    return r;
+  }, function(e){ clearTimeout(timer); throw e; });
+}
+function looksLikeTelegram(html){
+  return typeof html === "string" && html.length > 800 &&
+    (html.indexOf("tgme_widget_message") !== -1 || html.indexOf("tgme_page_wrap") !== -1 ||
+     html.indexOf("tgme_channel_info") !== -1);
+}
+function fetchTelegramPage(url, onStep){
+  var attempts = [
+    {name:"cổng 1", make:function(u){ return "https://api.allorigins.win/get?url=" + encodeURIComponent(u); },
+     read:function(r){ return r.json().then(function(j){ return j && j.contents; }); }},
+    {name:"cổng 1, thử lại", make:function(u){ return "https://api.allorigins.win/get?url=" + encodeURIComponent(u); },
+     read:function(r){ return r.json().then(function(j){ return j && j.contents; }); }},
+    {name:"cổng 2", make:function(u){ return "https://api.allorigins.win/raw?url=" + encodeURIComponent(u); },
+     read:function(r){ return r.text(); }},
+    {name:"cổng 3", make:function(u){ return "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u); },
+     read:function(r){ return r.text(); }},
+    {name:"cổng 4", make:function(u){ return "https://cors.eu.org/" + u; },
+     read:function(r){ return r.text(); }},
+    {name:"trực tiếp", make:function(u){ return u; },
+     read:function(r){ return r.text(); }}
+  ];
+  var i = 0;
+  function next(){
+    if (i >= attempts.length) return Promise.reject(new Error("all-failed"));
+    var a = attempts[i++];
+    if (onStep) onStep(a.name, i, attempts.length);
+    return fetchWithTimeout(a.make(url), 16000)
+      .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return a.read(r); })
+      .then(function(html){
+        if (!looksLikeTelegram(html)) throw new Error("bad-content");
+        return html;
+      })
+      .catch(function(){ return next(); });
+  }
+  return next();
+}
+
+/* ============================== parsing channel page ============================== */
+function textOf(el){
+  if (!el) return "";
+  var clone = el.cloneNode(true);
+  clone.querySelectorAll("br").forEach(function(br){ br.replaceWith("\n"); });
+  return (clone.textContent || "").replace(/[ \t]+/g," ").trim();
+}
+function titleFromText(text, fallback){
+  var lines = (text || "").split("\n").map(function(l){
+    return l.replace(/https?:\/\/\S+/g,"").replace(/@[\w_]+/g,"").replace(/#[\wÀ-ỹ]+/g,"").trim();
+  }).filter(function(l){ return l.length > 1; });
+  return lines.length ? lines[0].slice(0, 140) : fallback;
+}
+function parseChannelHtml(html, username){
+  var doc = new DOMParser().parseFromString(html, "text/html");
+  var result = {channel:null, tracks:[], notPublic:false, totalPosts:0, oldest:null};
+
+  var ogTitle = doc.querySelector('meta[property="og:title"]');
+  var ogImage = doc.querySelector('meta[property="og:image"]');
+  var headTitle = doc.querySelector(".tgme_channel_info_header_title");
+  var counters = doc.querySelectorAll(".tgme_channel_info_counter");
+  var subs = "";
+  counters.forEach(function(c){
+    var type = textOf(c.querySelector(".counter_type"));
+    if (/subscriber/i.test(type)) subs = textOf(c.querySelector(".counter_value"));
+  });
+  var avatarImg = doc.querySelector(".tgme_page_photo_image img, .tgme_channel_info_header img");
+  result.channel = {
+    username: username,
+    title: cleanTitle(textOf(headTitle) || (ogTitle && ogTitle.getAttribute("content")) || ("@" + username)),
+    avatar: (avatarImg && avatarImg.getAttribute("src")) || (ogImage && ogImage.getAttribute("content")) || "",
+    subs: subs
+  };
+
+  var msgs = doc.querySelectorAll(".tgme_widget_message[data-post]");
+  result.totalPosts = msgs.length;
+  if (!msgs.length && doc.querySelector(".tgme_page_wrap")) result.notPublic = true;
+
+  msgs.forEach(function(msg){
+    var post = msg.getAttribute("data-post") || "";
+    var postId = parseInt(post.split("/")[1], 10);
+    if (!isNaN(postId) && (result.oldest === null || postId < result.oldest)) result.oldest = postId;
+
+    var dateEl = msg.querySelector(".tgme_widget_message_date time[datetime]");
+    var date = dateEl ? dateEl.getAttribute("datetime") : "";
+    var views = textOf(msg.querySelector(".tgme_widget_message_views"));
+    var text = textOf(msg.querySelector(".tgme_widget_message_text"));
+    var photoWrap = msg.querySelector(".tgme_widget_message_photo_wrap");
+    var thumb = "";
+    if (photoWrap){
+      var st = photoWrap.getAttribute("style") || "";
+      var mm = st.match(/url\(['"]?(https:[^'")]+)['"]?\)/);
+      if (mm) thumb = mm[1];
+    }
+    if (!thumb){
+      var lp = msg.querySelector(".tgme_widget_message_link_preview_image, .link_preview_image");
+      if (lp){
+        var st2 = lp.getAttribute("style") || "";
+        var mm2 = st2.match(/url\(['"]?(https:[^'")]+)['"]?\)/);
+        if (mm2) thumb = mm2[1];
+      }
+    }
+
+    var audioEl = msg.querySelector("audio.tgme_widget_message_voice, audio[src]");
+    var docTitle = textOf(msg.querySelector(".tgme_widget_message_document_title"));
+    var docExtra = textOf(msg.querySelector(".tgme_widget_message_document_extra"));
+    var docIcon = msg.querySelector(".tgme_widget_message_document_icon");
+    var isAudioDoc = docIcon && /\baudio\b/.test(docIcon.className);
+    var looksAudioFile = /\.(mp3|m4a|ogg|oga|flac|wav|aac|opus)$/i.test(docTitle);
+
+    if (audioEl && audioEl.getAttribute("src")){
+      var durText = textOf(msg.querySelector(".tgme_widget_message_voice_duration"));
+      result.tracks.push({
+        id: "tg:" + username.toLowerCase() + "/" + postId,
+        source: "tg", kind: "live", channel: username, channelTitle: result.channel.title,
+        postId: postId, url: audioEl.getAttribute("src"),
+        title: docTitle || titleFromText(text, "Bản nhạc #" + postId),
+        artist: (docExtra && !/^[\d.,]+\s*(KB|MB|GB)$/i.test(docExtra)) ? docExtra : result.channel.title,
+        durationText: durText, durationSec: parseDur(durText),
+        thumb: thumb, date: date, views: views,
+        postUrl: "https://t.me/" + username + "/" + postId
+      });
+    } else if (docTitle && (isAudioDoc || looksAudioFile)){
+      result.tracks.push({
+        id: "tg:" + username.toLowerCase() + "/" + postId,
+        source: "tg", kind: "doc", channel: username, channelTitle: result.channel.title,
+        postId: postId, url: null,
+        title: docTitle.replace(/\.(mp3|m4a|ogg|oga|flac|wav|aac|opus)$/i, ""),
+        artist: (docExtra && !/^[\d.,]+\s*(KB|MB|GB)$/i.test(docExtra)) ? docExtra : result.channel.title,
+        durationText: "", durationSec: null,
+        thumb: thumb, date: date, views: views,
+        postUrl: "https://t.me/" + username + "/" + postId
+      });
+    }
+  });
+  return result;
+}
+
+/* ============================== status box ============================== */
+function setStatus(html, cls){
+  var s = $("status");
+  if (!html){ s.className = "status"; s.innerHTML = ""; return; }
+  s.className = "status show " + (cls || "");
+  s.innerHTML = '<div class="box">' + html + "</div>";
+}
+function guideActs(){
+  return '<div class="acts">' +
+    '<button type="button" class="btn small" data-act="pickfile">Gửi file nhạc vào app</button>' +
+    '<button type="button" class="btn small ghost" data-act="sample">Thử kênh mẫu @RadioJavan</button></div>';
+}
+
+/* ============================== main fetch flow ============================== */
+function loadChannel(username, opts){
+  opts = opts || {};
+  var seq = ++fetchSeq;
+  var url = "https://t.me/s/" + username;
+  if (opts.before) url += "?before=" + opts.before;
+  else if (opts.q) url += "?q=" + encodeURIComponent(opts.q);
+  else if (opts.postId) url = "https://t.me/" + username + "/" + opts.postId + "?embed=1";
+
+  $("fetchBtn").disabled = true;
+  if (!opts.before) setStatus('<span class="spin"></span>Đang lấy nhạc từ <b style="display:inline">@' + esc(username) + "</b>…");
+  else $("moreBtn").textContent = "Đang tải bài cũ hơn…";
+
+  return fetchTelegramPage(url, function(name, i, n){
+    if (seq === fetchSeq && i > 1 && !opts.before)
+      setStatus('<span class="spin"></span>Đang lấy nhạc từ <b style="display:inline">@' + esc(username) + "</b>… (" + name + "/" + n + ")");
+  }).then(function(html){
+    if (seq !== fetchSeq) return;
+    var parsed = parseChannelHtml(html, username);
+    $("fetchBtn").disabled = false;
+    $("moreBtn").textContent = "Tải thêm bài cũ hơn";
+
+    if (parsed.notPublic || (parsed.totalPosts === 0 && !opts.postId)){
+      setStatus("<b>Không lấy được kênh @" + esc(username) + "</b>" +
+        "Kênh này không công khai, không tồn tại, là tài khoản cá nhân/nhóm, hoặc đã tắt trang xem trước. " +
+        "App chỉ lấy được kênh công khai qua t.me/s và không đăng nhập thay bạn. " +
+        "Nếu bạn xem được nhạc trong Telegram, hãy tải file về máy rồi gửi vào app để nghe bằng playlist." + guideActs(), "err");
+      return;
+    }
+
+    if (!opts.before && !opts.q){
+      currentChannel = parsed.channel;
+      channelQuery = null;
+      oldestPostId = parsed.oldest;
+      // drop previous channel tracks that are not saved / not playing
+      tracks.forEach(function(t, id){
+        if (t.source === "tg" && !library.has(id) && id !== currentId) tracks.delete(id);
+      });
+    }
+    if (opts.before && parsed.oldest) oldestPostId = parsed.oldest;
+    if (opts.q) channelQuery = opts.q;
+
+    var added = 0;
+    parsed.tracks.forEach(function(t){
+      var old = tracks.get(t.id);
+      if (old){ Object.assign(old, t); }
+      else { tracks.set(t.id, t); added++; }
+    });
+
+    view = "channel";
+    syncTabs();
+    renderChannel();
+    renderList();
+
+    var live = parsed.tracks.filter(function(t){ return t.kind === "live"; }).length;
+    var docs = parsed.tracks.length - live;
+    if (opts.postId){
+      if (parsed.tracks.length){
+        var t0 = parsed.tracks[0];
+        setStatus("<b>Đã lấy bài từ @" + esc(username) + "</b>" +
+          (t0.kind === "live"
+            ? "Bài này nghe và tải trực tiếp được trong app. Bấm nút phát ở danh sách bên dưới, hoặc lấy cả kênh để nghe tiếp."
+            : "Đây là file MP3 đầy đủ — Telegram không cho tải trực tiếp qua trang công khai. Bấm nút mở ở bài để tải trong Telegram, rồi gửi file vào app.") +
+          '<div class="acts"><button type="button" class="btn small" data-act="wholechannel">Lấy cả kênh @' + esc(username) + "</button></div>");
+        if (t0.kind === "live") playTrack(t0.id, [t0.id]);
+      } else {
+        setStatus("<b>Bài này không có nhạc lấy được</b>Bài viết không chứa file nhạc/bản ghi âm công khai. Thử lấy cả kênh để xem các bài khác." +
+          '<div class="acts"><button type="button" class="btn small" data-act="wholechannel">Lấy cả kênh @' + esc(username) + "</button></div>", "warn");
+      }
+      return;
+    }
+    if (!parsed.tracks.length){
+      setStatus("<b>Chưa thấy nhạc trong " + parsed.totalPosts + " bài gần nhất của @" + esc(username) + "</b>" +
+        "Kênh có thể đăng ảnh/video/chữ, hoặc nhạc nằm ở bài cũ hơn. Bấm “Tải thêm bài cũ hơn”, hoặc dùng ô tìm kiếm rồi bấm “Tìm trên kênh”." + guideActs(), "warn");
+    } else if (opts.before){
+      setStatus("");
+      toast(added ? "Đã lấy thêm " + added + " bài cũ hơn" : "Không có thêm bài nhạc ở đoạn cũ này");
+    } else {
+      setStatus("<b>Đã lấy " + parsed.tracks.length + " bài từ " + esc(parsed.channel.title) + " (@" + esc(username) + ")</b>" +
+        (live ? live + " bài nghe/tải trực tiếp trong app. " : "") +
+        (docs ? docs + " bài MP3 đầy đủ cần mở trong Telegram để tải file. " : "") +
+        "Bấm “Phát tất cả” để nghe, dấu trang để lưu vào thư viện.");
+    }
+  }).catch(function(){
+    if (seq !== fetchSeq) return;
+    $("fetchBtn").disabled = false;
+    $("moreBtn").textContent = "Tải thêm bài cũ hơn";
+    setStatus("<b>Chưa kết nối được tới Telegram</b>" +
+      "Các cổng lấy dữ liệu công khai đang bận hoặc mạng của bạn chặn t.me. Kiểm tra mạng rồi thử lại sau ít phút. " +
+      "Trong lúc chờ, bạn vẫn nghe được file nhạc trong máy bằng mục “Nghe file nhạc của bạn”." +
+      '<div class="acts"><button type="button" class="btn small" data-act="retry">Thử lại</button>' +
+      '<button type="button" class="btn small ghost" data-act="pickfile">Gửi file nhạc vào app</button></div>', "err");
+  });
+}
+
+function submitLink(){
+  var raw = $("linkInput").value;
+  var p = parseLink(raw);
+  if (p.error === "empty"){ toast("Hãy dán link kênh hoặc bài nhạc trước"); $("linkInput").focus(); return; }
+  if (p.error === "private"){
+    setStatus("<b>Đây là link kênh/nhóm riêng tư</b>" +
+      "Link mời dạng t.me/+… chỉ mở được khi đã tham gia trong Telegram, trang công khai không xem được nên app không lấy nhạc từ đây được — và app không xin đăng nhập của bạn. " +
+      "Cách nghe: mở kênh trong Telegram, tải bài nhạc về máy, rồi gửi file vào app." + guideActs(), "warn");
+    return;
+  }
+  if (p.error === "bad"){
+    setStatus("<b>Link chưa đúng dạng</b>Hãy dán link dạng <b style='display:inline'>t.me/tenkenh</b>, link một bài <b style='display:inline'>t.me/tenkenh/123</b>, hoặc chỉ tên kênh <b style='display:inline'>@tenkenh</b>.", "err");
+    return;
+  }
+  loadChannel(p.username, {postId: p.postId});
+}
+
+/* ============================== rendering ============================== */
+function visibleTracks(){
+  var arr = Array.from(tracks.values());
+  if (view === "library") arr = arr.filter(function(t){ return library.has(t.id); });
+  if (filterKind !== "all") arr = arr.filter(function(t){ return t.kind === filterKind; });
+  if (query){
+    var q = query.toLowerCase();
+    arr = arr.filter(function(t){
+      return (t.title + " " + (t.artist||"") + " " + (t.channelTitle||"") + " @" + (t.channel||""))
+        .toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  arr.sort(function(a,b){
+    if (sortMode === "az") return a.title.localeCompare(b.title, "vi");
+    var da = a.date ? Date.parse(a.date) : (a.addedAt || 0);
+    var db = b.date ? Date.parse(b.date) : (b.addedAt || 0);
+    if (sortMode === "old") return da - db;
+    return db - da;
+  });
+  return arr;
+}
+function badgeHtml(t){
+  if (t.kind === "live") return '<span class="badge live">Nghe ngay</span>';
+  if (t.kind === "doc") return '<span class="badge doc">MP3 trong Telegram</span>';
+  return '<span class="badge file">File của tôi</span>';
+}
+function coverHtml(t){
+  var hue = hueOf(t.title + (t.artist||""));
+  var img = t.thumb ? '<img src="' + esc(t.thumb) + '" alt="" loading="lazy" onerror="this.remove()">' : "";
+  return '<div class="cover" style="background:linear-gradient(135deg,hsl(' + hue + ',72%,46%),hsl(' + ((hue+55)%360) + ',72%,34%))">' +
+    img + '<span class="eq"><i></i><i></i><i></i><i></i></span>' +
+    (t.thumb ? "" : '<svg width="22" height="22"><use href="#i-music"/></svg>') + "</div>";
+}
+function trackHtml(t){
+  var playing = t.id === currentId;
+  var sub = [t.artist, t.durationText, fmtDate(t.date), t.channel ? "@" + t.channel : ""]
+    .filter(Boolean).join(" · ");
+  var mainBtn = t.kind === "doc"
+    ? '<button class="iconbtn main" data-act="open" data-id="' + esc(t.id) + '" title="Mở bài trong Telegram để tải MP3" aria-label="Mở trong Telegram"><svg width="20" height="20"><use href="#i-send"/></svg></button>'
+    : '<button class="iconbtn main" data-act="play" data-id="' + esc(t.id) + '" title="' + (playing ? "Tạm dừng" : "Phát") + '" aria-label="Phát bài"><svg width="21" height="21"><use href="#' + (playing && !audio.paused ? "i-pause" : "i-play") + '"/></svg></button>';
+  var downBtn = t.kind === "doc"
+    ? '<button class="iconbtn hideS" data-act="open" data-id="' + esc(t.id) + '" title="Tải MP3 trong Telegram" aria-label="Tải trong Telegram"><svg width="19" height="19"><use href="#i-down"/></svg></button>'
+    : '<button class="iconbtn hideS" data-act="download" data-id="' + esc(t.id) + '" title="Tải bài về máy" aria-label="Tải về máy"><svg width="19" height="19"><use href="#i-down"/></svg></button>';
+  return '<article class="track' + (playing ? " playing" : "") + '" data-row="' + esc(t.id) + '">' +
+    coverHtml(t) +
+    '<div class="tinfo"><div class="ttitle">' + esc(t.title) + '</div>' +
+    '<div class="tsub">' + badgeHtml(t) + esc(sub) + "</div></div>" +
+    '<div class="tactions">' + downBtn +
+    '<button class="iconbtn' + (library.has(t.id) ? " saved" : "") + '" data-act="save" data-id="' + esc(t.id) +
+      '" title="' + (library.has(t.id) ? "Bỏ khỏi thư viện" : "Lưu vào thư viện") + '" aria-label="Lưu vào thư viện">' +
+      '<svg width="19" height="19"><use href="#' + (library.has(t.id) ? "i-bookmark-fill" : "i-bookmark") + '"/></svg></button>' +
+    (view === "library" && t.kind === "file"
+      ? '<button class="iconbtn" data-act="remove" data-id="' + esc(t.id) + '" title="Xóa khỏi danh sách" aria-label="Xóa"><svg width="18" height="18"><use href="#i-trash"/></svg></button>' : "") +
+    mainBtn + "</div></article>";
+}
+function renderList(){
+  var arr = visibleTracks();
+  $("trackList").innerHTML = arr.map(trackHtml).join("");
+  var playable = arr.filter(function(t){ return t.kind !== "doc"; }).length;
+  $("listCount").textContent = arr.length
+    ? arr.length + " bài" + (playable ? " · " + playable + " bài phát được ngay" : "")
+    : "";
+  var empty = $("emptyState");
+  if (arr.length){ empty.hidden = true; }
+  else {
+    empty.hidden = false;
+    if (view === "library"){
+      empty.innerHTML = '<svg width="40" height="40"><use href="#i-bookmark"/></svg><b>Thư viện đang trống</b>' +
+        "Bấm biểu tượng dấu trang ở bài bạn thích để lưu vào đây, hoặc nhập file thư viện đã xuất trước đó.";
+    } else if (tracks.size && query){
+      empty.innerHTML = '<svg width="40" height="40"><use href="#i-search"/></svg><b>Không thấy bài khớp “' + esc(query) + '”</b>' +
+        "Thử từ khóa ngắn hơn, hoặc bấm “Tìm trên kênh” để Telegram tìm trong toàn bộ kênh.";
+    } else if (tracks.size){
+      empty.innerHTML = '<svg width="40" height="40"><use href="#i-music"/></svg><b>Không có bài thuộc mục này</b>Chọn mục “Tất cả” để xem toàn bộ danh sách.';
+    } else {
+      empty.innerHTML = '<svg width="40" height="40"><use href="#i-music"/></svg><b>Chưa có bài nào</b>' +
+        "Dán link một kênh nhạc công khai ở trên rồi bấm “Lấy nhạc”,<br>hoặc chọn file nhạc trong máy để nghe ngay.";
+    }
+  }
+  $("moreBtn").hidden = !(view === "channel" && currentChannel && oldestPostId && !channelQuery);
+  $("listNote").hidden = !tracks.size;
+  $("saveAllBtn").hidden = !arr.length;
+  $("chanSearchBtn").hidden = !(currentChannel && query.trim().length >= 2);
+  $("libCount").textContent = library.size ? "(" + library.size + ")" : "";
+  var saved = Array.from(library).map(function(id){ return tracks.get(id); }).filter(Boolean);
+  $("libSummary").textContent = saved.length
+    ? "Đang lưu " + saved.length + " bài" +
+      (saved.some(function(t){ return t.kind === "live"; }) ? ", phát và tải trực tiếp được" : "") +
+      ". Xuất thư viện ra file để giữ lại cho lần mở sau."
+    : "Chưa lưu bài nào. Bấm biểu tượng dấu trang ở mỗi bài để lưu vào thư viện, phát lại và tải về bất cứ lúc nào trong phiên này.";
+}
+function renderChannel(){
+  var card = $("chanCard");
+  if (!currentChannel){ card.hidden = true; return; }
+  card.hidden = false;
+  var c = currentChannel;
+  var ava = c.avatar
+    ? '<img src="' + esc(c.avatar) + '" alt="" onerror="this.outerHTML=\'<div class=ava>' + esc(c.title.slice(0,1).toUpperCase()) + '</div>\'">'
+    : '<div class="ava">' + esc(c.title.slice(0,1).toUpperCase()) + "</div>";
+  $("chanInfo").innerHTML = ava +
+    '<div style="min-width:0"><div class="nm">' + esc(c.title) + '</div>' +
+    '<div class="meta">@' + esc(c.username) + (c.subs ? " · " + esc(c.subs) + " người đăng ký" : "") +
+    (channelQuery ? '<br>Đang xem kết quả tìm “' + esc(channelQuery) + '” trên kênh' : "") + "</div></div>";
+  $("openChanBtn").href = "https://t.me/" + c.username;
+}
+function syncTabs(){
+  $("tabChannel").classList.toggle("on", view === "channel");
+  $("tabLibrary").classList.toggle("on", view === "library");
+  $("tabChannel").setAttribute("aria-selected", view === "channel");
+  $("tabLibrary").setAttribute("aria-selected", view === "library");
+}
+
+/* ============================== player ============================== */
+function playableIdsFromView(){
+  return visibleTracks().filter(function(t){ return t.kind !== "doc" && t.url; })
+    .map(function(t){ return t.id; });
+}
+function playTrack(id, ids){
+  var t = tracks.get(id);
+  if (!t) return;
+  if (t.kind === "doc"){ window.open(t.postUrl, "_blank", "noopener"); return; }
+  if (id === currentId && audio.src){
+    if (audio.paused) audio.play(); else audio.pause();
+    return;
+  }
+  queue = (ids && ids.length) ? ids.slice() : playableIdsFromView();
+  if (queue.indexOf(id) === -1) queue = [id];
+  queuePos = queue.indexOf(id);
+  startTrack(id);
+}
+function startTrack(id){
+  var t = tracks.get(id);
+  if (!t || !t.url) return;
+  currentId = id;
+  audio.src = t.url;
+  audio.playbackRate = speeds[speedIdx];
+  audio.play().catch(function(){ /* user gesture / expired link handled on error */ });
+  $("player").classList.add("show");
+  $("pTitle").textContent = t.title;
+  $("pSub").textContent = [t.artist, t.channel ? "@" + t.channel : "File của tôi"].filter(Boolean).join(" · ");
+  var hue = hueOf(t.title + (t.artist||""));
+  $("pCover").style.background = "linear-gradient(135deg,hsl(" + hue + ",72%,46%),hsl(" + ((hue+55)%360) + ",72%,34%))";
+  $("pCover").innerHTML = t.thumb
+    ? '<img src="' + esc(t.thumb) + '" alt="" onerror="this.remove()">'
+    : '<svg width="22" height="22"><use href="#i-music"/></svg>';
+  $("durTime").textContent = t.durationText || "0:00";
+  $("curTime").textContent = "0:00";
+  setSeek(0);
+  if ("mediaSession" in navigator){
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: t.title,
+        artist: t.artist || t.channelTitle || "Nhạc Telegram",
+        album: t.channel ? "@" + t.channel : "Nhạc Telegram",
+        artwork: t.thumb ? [{src: t.thumb, sizes: "512x512", type: "image/jpeg"}] : []
+      });
+    } catch(e){}
+  }
+  renderList();
+}
+function nextTrack(auto){
+  if (!queue.length) return;
+  if (auto && repeat === 2){ audio.currentTime = 0; audio.play(); return; }
+  var pos;
+  if (shuffle && queue.length > 1){
+    do { pos = Math.floor(Math.random() * queue.length); } while (pos === queuePos);
+  } else {
+    pos = queuePos + 1;
+    if (pos >= queue.length){
+      if (auto && repeat === 0){ audio.pause(); return; }
+      pos = 0;
+    }
+  }
+  queuePos = pos;
+  startTrack(queue[pos]);
+}
+function prevTrack(){
+  if (!queue.length) return;
+  if (audio.currentTime > 4){ audio.currentTime = 0; return; }
+  queuePos = (queuePos - 1 + queue.length) % queue.length;
+  startTrack(queue[queuePos]);
+}
+function setSeek(frac){
+  var r = $("seekRange");
+  r.value = Math.round(frac * 1000);
+  r.style.setProperty("--fill", (frac * 100) + "%");
+}
+function syncPlayIcon(){
+  $("playIcon").innerHTML = '<use href="#' + (audio.paused ? "i-play" : "i-pause") + '"/>';
+  document.body.classList.toggle("paused", audio.paused);
+  renderList();
+}
+
+audio.addEventListener("play", syncPlayIcon);
+audio.addEventListener("pause", syncPlayIcon);
+audio.addEventListener("ended", function(){ nextTrack(true); });
+audio.addEventListener("loadedmetadata", function(){
+  if (isFinite(audio.duration)) $("durTime").textContent = fmtTime(audio.duration);
+  var t = tracks.get(currentId);
+  if (t && isFinite(audio.duration) && !t.durationText){
+    t.durationText = fmtTime(audio.duration);
+    t.durationSec = audio.duration;
+  }
+});
+audio.addEventListener("timeupdate", function(){
+  if (!isFinite(audio.duration) || !audio.duration) return;
+  if (document.activeElement !== $("seekRange")) setSeek(audio.currentTime / audio.duration);
+  $("curTime").textContent = fmtTime(audio.currentTime);
+});
+var errorStreak = 0;
+audio.addEventListener("error", function(){
+  if (!currentId || !audio.src) return;
+  var t = tracks.get(currentId);
+  errorStreak++;
+  if (t && t.source === "tg" && errorStreak <= 1){
+    toast("Link nghe đã hết hạn, đang lấy link mới…");
+    refreshTrackUrl(t).then(function(ok){
+      if (ok){ audio.src = t.url; audio.play().catch(function(){}); }
+      else toast("Không phát được bài này. Bấm “Làm mới” rồi thử lại, hoặc mở bài trong Telegram.");
+    });
+  } else {
+    toast("Không phát được bài này, chuyển bài tiếp theo…");
+    if (queue.length > 1 && errorStreak < queue.length) nextTrack(true);
+  }
+});
+audio.addEventListener("playing", function(){ errorStreak = 0; });
+
+function refreshTrackUrl(t){
+  return fetchTelegramPage("https://t.me/" + t.channel + "/" + t.postId + "?embed=1")
+    .then(function(html){
+      var parsed = parseChannelHtml(html, t.channel);
+      var fresh = parsed.tracks.filter(function(x){ return x.id === t.id; })[0];
+      if (fresh && fresh.url){ t.url = fresh.url; return true; }
+      return false;
+    })
+    .catch(function(){ return false; });
+}
+
+$("playBtn").addEventListener("click", function(){
+  if (!currentId){
+    var ids = playableIdsFromView();
+    if (ids.length) playTrack(ids[0], ids);
+    else toast("Chưa có bài phát được. Lấy nhạc từ một kênh trước nhé.");
+    return;
+  }
+  if (audio.paused) audio.play(); else audio.pause();
+});
+$("nextBtn").addEventListener("click", function(){ nextTrack(false); });
+$("prevBtn").addEventListener("click", prevTrack);
+$("shuffleBtn").addEventListener("click", function(){
+  shuffle = !shuffle;
+  this.classList.toggle("on", shuffle);
+  toast(shuffle ? "Đã bật trộn bài" : "Đã tắt trộn bài");
+});
+$("repeatBtn").addEventListener("click", function(){
+  repeat = (repeat + 1) % 3;
+  this.classList.toggle("on", repeat > 0);
+  this.classList.toggle("rep1", repeat === 2);
+  toast(repeat === 0 ? "Tắt lặp" : repeat === 1 ? "Lặp cả danh sách" : "Lặp một bài");
+});
+$("speedBtn").addEventListener("click", function(){
+  speedIdx = (speedIdx + 1) % speeds.length;
+  audio.playbackRate = speeds[speedIdx];
+  this.textContent = String(speeds[speedIdx]).replace(".", ",") + "×";
+});
+$("seekRange").addEventListener("input", function(){
+  var frac = this.value / 1000;
+  this.style.setProperty("--fill", (frac * 100) + "%");
+  if (isFinite(audio.duration) && audio.duration){
+    $("curTime").textContent = fmtTime(frac * audio.duration);
+  }
+});
+$("seekRange").addEventListener("change", function(){
+  if (isFinite(audio.duration) && audio.duration)
+    audio.currentTime = (this.value / 1000) * audio.duration;
+});
+$("volRange").addEventListener("input", function(){
+  audio.volume = this.value / 100;
+  this.style.setProperty("--fill", this.value + "%");
+});
+$("volRange").style.setProperty("--fill", "90%");
+audio.volume = 0.9;
+$("pDownBtn").addEventListener("click", function(){
+  if (currentId) downloadTrack(currentId, this);
+});
+if ("mediaSession" in navigator){
+  try {
+    navigator.mediaSession.setActionHandler("play", function(){ audio.play(); });
+    navigator.mediaSession.setActionHandler("pause", function(){ audio.pause(); });
+    navigator.mediaSession.setActionHandler("nexttrack", function(){ nextTrack(false); });
+    navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
+  } catch(e){}
+}
+document.addEventListener("keydown", function(e){
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.code === "Space" && currentId){ e.preventDefault(); audio.paused ? audio.play() : audio.pause(); }
+});
+
+/* ============================== download ============================== */
+function saveBlob(blob, name){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function downloadTrack(id, btn){
+  var t = tracks.get(id);
+  if (!t) return;
+  if (t.kind === "doc"){ window.open(t.postUrl, "_blank", "noopener"); return; }
+  if (t.kind === "file" && t.fileBlob){ saveBlob(t.fileBlob, t.fileName || fileNameOf(t, "mp3")); return; }
+  if (!t.url) return;
+  var old = btn ? btn.innerHTML : "";
+  if (btn){ btn.disabled = true; btn.innerHTML = '<span class="spin" style="margin:0"></span>'; }
+  fetch(t.url).then(function(r){
+    if (!r.ok) throw new Error("http");
+    return r.blob();
+  }).then(function(blob){
+    saveBlob(blob, fileNameOf(t, extOfUrl(t.url)));
+    toast("Đã tải: " + t.title);
+  }).catch(function(){
+    // link may have expired: refresh once, then retry; else open direct
+    if (t.source === "tg"){
+      refreshTrackUrl(t).then(function(ok){
+        if (ok) downloadTrack(id, btn);
+        else { window.open(t.url, "_blank", "noopener"); toast("Mở file trực tiếp — giữ/chạm nút tải của trình duyệt để lưu"); }
+      });
+      return;
+    }
+    window.open(t.url, "_blank", "noopener");
+  }).finally(function(){
+    if (btn){ btn.disabled = false; btn.innerHTML = old; }
+  });
+}
+
+/* ============================== local files ============================== */
+function addFiles(fileList){
+  var files = Array.from(fileList || []).filter(function(f){
+    return /^audio\//.test(f.type) || /\.(mp3|m4a|ogg|oga|flac|wav|aac|opus)$/i.test(f.name);
+  });
+  if (!files.length){ toast("Không thấy file nhạc nào. Chọn file MP3/M4A/OGG/FLAC/WAV nhé."); return; }
+  var addedIds = [];
+  files.forEach(function(f, i){
+    var url = URL.createObjectURL(f);
+    var title = f.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
+    var artist = "File của tôi";
+    var dash = title.split(/\s+-\s+/);
+    if (dash.length > 1){ artist = dash[0]; title = dash.slice(1).join(" - "); }
+    var id = "file:" + Date.now() + ":" + i + ":" + f.name;
+    var t = {
+      id:id, source:"file", kind:"file", channel:"", channelTitle:"",
+      title:title || f.name, artist:artist, url:url, fileBlob:f, fileName:f.name,
+      durationText:"", durationSec:null, thumb:"", date:"", addedAt:Date.now() + i, postUrl:""
+    };
+    tracks.set(id, t);
+    library.add(id);
+    addedIds.push(id);
+    var probe = new Audio();
+    probe.preload = "metadata";
+    probe.src = url;
+    probe.addEventListener("loadedmetadata", function(){
+      if (isFinite(probe.duration)){
+        t.durationText = fmtTime(probe.duration);
+        t.durationSec = probe.duration;
+        renderList();
+      }
+    });
+  });
+  view = "channel";
+  filterKind = "all";
+  document.querySelectorAll("#filters .chip").forEach(function(c){
+    c.classList.toggle("on", c.getAttribute("data-filter") === "all");
+  });
+  syncTabs();
+  renderList();
+  toast("Đã thêm " + addedIds.length + " file nhạc vào danh sách và thư viện");
+  if (addedIds.length && !currentId) playTrack(addedIds[0], playableIdsFromView());
+  document.getElementById("trackList").scrollIntoView({behavior:"smooth", block:"start"});
+}
+$("dropZone").addEventListener("click", function(){ $("fileInput").click(); });
+$("dropZone").addEventListener("keydown", function(e){
+  if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("fileInput").click(); }
+});
+$("fileInput").addEventListener("change", function(){ addFiles(this.files); this.value = ""; });
+["dragenter","dragover"].forEach(function(ev){
+  document.addEventListener(ev, function(e){ e.preventDefault(); $("dropZone").classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  document.addEventListener(ev, function(e){
+    e.preventDefault();
+    if (ev === "drop" && e.dataTransfer) addFiles(e.dataTransfer.files);
+    $("dropZone").classList.remove("over");
+  });
+});
+
+/* ============================== library export / import ============================== */
+$("exportBtn").addEventListener("click", function(){
+  var saved = Array.from(library).map(function(id){ return tracks.get(id); }).filter(Boolean);
+  var tg = saved.filter(function(t){ return t.source === "tg"; });
+  if (!tg.length){
+    toast(saved.length
+      ? "Thư viện chỉ có file trong máy — file đó đã nằm trong máy bạn rồi, không cần xuất."
+      : "Thư viện trống, chưa có gì để xuất.");
+    return;
+  }
+  var data = {
+    app: "nhac-telegram", version: 1, exportedAt: new Date().toISOString(),
+    tracks: tg.map(function(t){
+      return {channel:t.channel, channelTitle:t.channelTitle, postId:t.postId, kind:t.kind,
+              title:t.title, artist:t.artist, durationText:t.durationText, thumb:t.thumb,
+              date:t.date, postUrl:t.postUrl};
+    })
+  };
+  saveBlob(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}),
+           "thu-vien-nhac-telegram.json");
+  toast("Đã xuất " + tg.length + " bài. Giữ file này để nhập lại lần sau.");
+});
+$("importBtn").addEventListener("click", function(){ $("importInput").click(); });
+$("importInput").addEventListener("change", function(){
+  var f = this.files[0];
+  this.value = "";
+  if (!f) return;
+  f.text().then(function(txt){
+    var data = JSON.parse(txt);
+    var list = data && data.tracks;
+    if (!Array.isArray(list)) throw new Error("bad");
+    var n = 0, needRefresh = [];
+    list.forEach(function(x){
+      if (!x.channel || !x.postId) return;
+      var id = "tg:" + String(x.channel).toLowerCase() + "/" + x.postId;
+      if (!tracks.has(id)){
+        tracks.set(id, {
+          id:id, source:"tg", kind:x.kind === "doc" ? "doc" : "live",
+          channel:x.channel, channelTitle:x.channelTitle || ("@" + x.channel),
+          postId:x.postId, url:null, title:x.title || ("Bài #" + x.postId),
+          artist:x.artist || "", durationText:x.durationText || "", durationSec:parseDur(x.durationText),
+          thumb:x.thumb || "", date:x.date || "",
+          postUrl:x.postUrl || ("https://t.me/" + x.channel + "/" + x.postId)
+        });
+      }
+      library.add(id);
+      n++;
+      var t = tracks.get(id);
+      if (t.kind === "live" && !t.url) needRefresh.push(t);
+    });
+    view = "library";
+    syncTabs();
+    renderList();
+    toast("Đã nhập " + n + " bài vào thư viện" + (needRefresh.length ? ", đang lấy link nghe mới…" : ""));
+    // refresh playable urls sequentially (tokens expire)
+    var chain = Promise.resolve();
+    needRefresh.slice(0, 30).forEach(function(t){
+      chain = chain.then(function(){ return refreshTrackUrl(t); });
+    });
+    chain.then(function(){ renderList(); });
+  }).catch(function(){
+    toast("File thư viện không đọc được. Chọn đúng file thu-vien-nhac-telegram.json đã xuất.");
+  });
+});
+
+/* ============================== wiring ============================== */
+$("fetchForm").addEventListener("submit", function(e){ e.preventDefault(); submitLink(); });
+$("samples").addEventListener("click", function(e){
+  var b = e.target.closest("[data-sample]");
+  if (!b) return;
+  $("linkInput").value = "t.me/" + b.getAttribute("data-sample");
+  submitLink();
+});
+$("status").addEventListener("click", function(e){
+  var b = e.target.closest("[data-act]");
+  if (!b) return;
+  var act = b.getAttribute("data-act");
+  if (act === "pickfile") $("fileInput").click();
+  else if (act === "sample"){ $("linkInput").value = "t.me/RadioJavan"; submitLink(); }
+  else if (act === "retry") submitLink();
+  else if (act === "wholechannel" && currentChannel) loadChannel(currentChannel.username, {});
+  else if (act === "wholechannel"){ var p = parseLink($("linkInput").value); if (p.username) loadChannel(p.username, {}); }
+});
+$("trackList").addEventListener("click", function(e){
+  var b = e.target.closest("[data-act]");
+  if (!b) return;
+  var id = b.getAttribute("data-id");
+  var act = b.getAttribute("data-act");
+  if (act === "play") playTrack(id, playableIdsFromView());
+  else if (act === "open"){
+    var t = tracks.get(id);
+    if (t) window.open(t.postUrl, "_blank", "noopener");
+  }
+  else if (act === "download") downloadTrack(id, b);
+  else if (act === "save"){
+    if (library.has(id)){ library.delete(id); toast("Đã bỏ khỏi thư viện"); }
+    else { library.add(id); toast("Đã lưu vào thư viện"); }
+    renderList();
+  }
+  else if (act === "remove"){
+    var t2 = tracks.get(id);
+    if (t2 && t2.url && t2.kind === "file") URL.revokeObjectURL(t2.url);
+    tracks.delete(id);
+    library.delete(id);
+    renderList();
+  }
+});
+$("tabChannel").addEventListener("click", function(){ view = "channel"; syncTabs(); renderList(); });
+$("tabLibrary").addEventListener("click", function(){ view = "library"; syncTabs(); renderList(); });
+$("searchInput").addEventListener("input", function(){ query = this.value.trim(); renderList(); });
+$("filters").addEventListener("click", function(e){
+  var b = e.target.closest("[data-filter]");
+  if (!b) return;
+  filterKind = b.getAttribute("data-filter");
+  document.querySelectorAll("#filters .chip").forEach(function(c){
+    c.classList.toggle("on", c === b);
+  });
+  renderList();
+});
+$("sortSel").addEventListener("change", function(){ sortMode = this.value; renderList(); });
+$("moreBtn").addEventListener("click", function(){
+  if (currentChannel && oldestPostId)
+    loadChannel(currentChannel.username, {before: oldestPostId});
+});
+$("refreshBtn").addEventListener("click", function(){
+  if (currentChannel) loadChannel(currentChannel.username, {});
+});
+$("playAllBtn").addEventListener("click", function(){
+  var ids = playableIdsFromView();
+  if (ids.length) playTrack(ids[0], ids);
+  else toast("Danh sách này chưa có bài nghe trực tiếp — bài MP3 cần mở trong Telegram.");
+});
+$("shuffleAllBtn").addEventListener("click", function(){
+  var ids = playableIdsFromView();
+  if (!ids.length){ toast("Danh sách này chưa có bài nghe trực tiếp — bài MP3 cần mở trong Telegram."); return; }
+  shuffle = true;
+  $("shuffleBtn").classList.add("on");
+  playTrack(ids[Math.floor(Math.random() * ids.length)], ids);
+});
+$("saveAllBtn").addEventListener("click", function(){
+  var arr = visibleTracks();
+  arr.forEach(function(t){ library.add(t.id); });
+  renderList();
+  toast("Đã lưu " + arr.length + " bài vào thư viện");
+});
+$("chanSearchBtn").addEventListener("click", function(){
+  if (currentChannel && query.trim().length >= 2)
+    loadChannel(currentChannel.username, {q: query.trim()});
+});
+
+renderList();
+</script>
+</body>
+</html>
