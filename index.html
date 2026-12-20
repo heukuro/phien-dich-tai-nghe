@@ -25,7 +25,7 @@
   body{
     margin:0; background:var(--bg); color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",Roboto,sans-serif;
-    padding:10px 12px calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     max-width:760px; margin-inline:auto; line-height:1.45;
   }
   button{ font:inherit; cursor:pointer; min-height:44px; }
@@ -373,7 +373,7 @@
   :root{ --bg:#000; --panel:#1c1c1e; --panel2:#2c2c2e; --line:#333336; --cyan:#22d3ee; }
   html{ background:#000; }
   body{
-    max-width:560px; padding:10px 14px calc(132px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    max-width:560px; padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(132px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     min-height:100dvh; display:flex; flex-direction:column;
   }
   .topbar{ display:flex; align-items:center; gap:10px; padding:2px 0 8px; }
@@ -1799,6 +1799,7 @@ var pendingRestartDelay = null;
 var wantListening = false;  /* người dùng đang ở một tab nghe */
 var micPaused = false;      /* chỉ Trực tiếp/đọc gợi ý: nghỉ lúc phát tiếng */
 var interimText = "", interimDir = null, silenceTimer = null;
+var pendingFinals = "", pendingDir = null; /* các đoạn đã chốt của câu đang nói */
 var lastCommittedText = "", lastCommittedNorm = "", lastCommittedAt = 0;
 var wakeLock = null;
 
@@ -1925,28 +1926,57 @@ function stopMeter(){
   var l = $("micLabel"); if(l) l.textContent = "Mức micro: chưa bật nghe";
 }
 
-/* ---- Chốt câu: final chốt ngay; không có final thì ngừng nói ~0,9s chốt ---- */
+/* ---- Nghe HẾT CÂU rồi mới dịch ----
+   Đoạn final không dịch ngay: gom vào bộ đệm câu, chữ hiện dần trên màn
+   hình, chỉ khi người nói ngừng hẳn ~2 giây (hoặc câu có dấu kết thúc và
+   ngừng ~1,2 giây) mới chốt cả câu để dịch + đọc một lần. */
 function clearSilenceTimer(){
   if(silenceTimer){ clearTimeout(silenceTimer); silenceTimer = null; }
+}
+function joinSentence(a, b, dir){
+  a = String(a || "").trim(); b = String(b || "").trim();
+  if(!a) return b;
+  if(!b) return a;
+  if(b.indexOf(a) === 0) return b;      /* đoạn mới chứa cả đoạn cũ */
+  if(a.slice(-b.length) === b) return a; /* đoạn mới trùng đuôi đoạn cũ */
+  return a + (dir === "listen" ? "" : " ") + b;
+}
+function pendingSentenceText(){
+  return joinSentence(pendingFinals, interimText, pendingDir || interimDir || effDir());
+}
+function armSentenceTimer(dir){
+  clearSilenceTimer();
+  var whole = pendingSentenceText();
+  var ended = /[。！？.!?…]$/.test(whole);
+  silenceTimer = setTimeout(function(){
+    silenceTimer = null;
+    commitPendingSentence();
+  }, ended ? 1200 : 2000);
+}
+function commitPendingSentence(){
+  var text = pendingSentenceText();
+  var dir = pendingDir || interimDir || effDir();
+  pendingFinals = ""; pendingDir = null;
+  interimText = ""; interimDir = null;
+  clearSilenceTimer();
+  if(text && text.trim().length >= 2) commitText(text, dir, false);
 }
 function onInterim(text, dir){
   if(!mode || micPaused || dir !== effDir()) return;
   interimText = text;
   interimDir = dir;
-  setLiveInterim(text);
-  clearSilenceTimer();
-  silenceTimer = setTimeout(function(){
-    silenceTimer = null;
-    if(interimText && interimText.trim().length >= 2)
-      commitText(interimText, interimDir || effDir(), false);
-    interimText = "";
-  }, dir === "listen" ? 950 : 850);
+  setLiveInterim(pendingSentenceText());
+  setStatus("🎤 Đang nghe hết câu… ngừng nói là máy dịch cả câu.", "listening");
+  armSentenceTimer(dir);
 }
 function onFinal(text, dir){
   if(!mode || micPaused || dir !== effDir()) return;
-  clearSilenceTimer();
+  pendingFinals = joinSentence(pendingFinals, text, dir);
+  pendingDir = dir;
   interimText = "";
-  commitText(text, dir, false);
+  setLiveInterim(pendingFinals);
+  setStatus("🎤 Đang nghe hết câu… ngừng nói là máy dịch cả câu.", "listening");
+  armSentenceTimer(dir);
 }
 function commitText(text, dir, plain){
   text = String(text || "").trim();
@@ -1976,11 +2006,13 @@ function commitText(text, dir, plain){
   return entry;
 }
 function commitInterimPlain(){
-  /* Chuyển tab giữa câu: chốt nốt phần đang nói dở, không mất chữ */
+  /* Chuyển tab giữa câu: chốt nốt cả câu đang nói dở, không mất chữ */
   clearSilenceTimer();
-  if(interimText && interimText.trim().length >= 2)
-    commitText(interimText, interimDir || effDir(), true);
-  interimText = "";
+  var text = pendingSentenceText();
+  var dir = pendingDir || interimDir || effDir();
+  pendingFinals = ""; pendingDir = null;
+  interimText = ""; interimDir = null;
+  if(text && text.trim().length >= 2) commitText(text, dir, true);
 }
 
 /* ---- Tự nhận diện ngôn ngữ ở Trực tiếp ----
@@ -1996,7 +2028,9 @@ function clearAutoProbe(){
 function flipAutoDir(reason){
   if(mode !== "auto" || micPaused || !wantListening) return;
   clearAutoProbe();
-  interimText = "";
+  clearSilenceTimer();
+  interimText = ""; interimDir = null;
+  pendingFinals = ""; pendingDir = null;
   autoDir = autoDir === "listen" ? "speak" : "listen";
   autoDirSince = Date.now();
   updateLiveLabels();
@@ -2018,7 +2052,7 @@ function armAutoSoundProbe(session){
   autoSoundTimer = setTimeout(function(){
     autoSoundTimer = null;
     if(session === recSessionId && !recGotResult) flipAutoDir("sound-no-text");
-  }, 2400);
+  }, 4500);
 }
 
 /* ---- Vòng đời phiên nghe ---- */
@@ -2162,8 +2196,7 @@ function stopRecognition(abortNow){
 function pauseMicForSpeech(){
   if(micPaused) return;
   micPaused = true;
-  clearSilenceTimer();
-  interimText = "";
+  clearSilenceTimer(); /* giữ nguyên câu đang gom, đọc xong nghe tiếp câu đó */
   stopRecognition(true); /* abort hẳn trước tiếng đọc: iPhone mới nhả micro sạch */
   setMicLabel("paused", "🔊 Đang phát tiếng — xong là tự nghe tiếp");
   setStatus("🔊 Đang dịch và phát tiếng — xong là tự nghe tiếp, không cần bấm.", "working");
@@ -2175,6 +2208,7 @@ function resumeMicAfterSpeech(){
     /* Chờ ~350ms cho iPhone chuyển phiên âm thanh đọc -> nghe; bật ngay
        lập tức là phiên mới dễ chết lặng không ra chữ. */
     scheduleRestart(IS_IOS ? 350 : 80);
+    if(pendingFinals || interimText) armSentenceTimer(pendingDir || interimDir || effDir());
     updateListeningStatus();
   }
 }
@@ -2188,9 +2222,9 @@ setInterval(function(){
     startRecognition();
   /* Tự nhận diện: tính theo thời gian ở một chiều, không theo phiên nghe
      (phiên iPhone tự ngắt/bật lại liên tục nên hẹn giờ theo phiên không tới hạn). */
-  if(mode === "auto" && wantListening && !micPaused && !interimText){
+  if(mode === "auto" && wantListening && !micPaused && !interimText && !pendingFinals){
     var nowA = Date.now();
-    if(recSoundAt && !recGotResult && nowA - recSoundAt > 2800)
+    if(recSoundAt && !recGotResult && !pendingFinals && nowA - recSoundAt > 4500)
       flipAutoDir("sound-no-text");
     else if(autoDirSince && nowA - autoDirSince > 7000 && nowA - lastResultAt > 7000)
       flipAutoDir("silence");
@@ -2305,7 +2339,8 @@ function stopMode(keepStatus){
   micPaused = false;
   mode = null;
   clearSilenceTimer();
-  interimText = "";
+  interimText = ""; interimDir = null;
+  pendingFinals = ""; pendingDir = null;
   stopRecognition();
   releaseWakeLock();
   stopMeter();
