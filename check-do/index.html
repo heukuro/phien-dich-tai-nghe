@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Dùng camera check thiếu món trong hộp bento: tạo mẫu, vẽ ô từng món, check tự động, báo đỏ và chụp ảnh lưu lại khi thiếu.">
+<link rel="icon" href="data:,">
+<title>Check Đồ Camera</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0e1216; --panel:#171e26; --panel2:#1f2933; --line:#2b3742;
+    --text:#f2f6f9; --muted:#9fb0bd; --amber:#ffb020; --amber-text:#231600;
+    --green:#22c55e; --green-bg:#0d2b18; --red:#f04438; --red-bg:#38120f;
+  }
+  html{background:var(--bg)}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:21px;line-height:1.25;margin:2px 0 4px;font-weight:800}
+  .sub{color:var(--muted);font-size:14px;line-height:1.45;margin:0 0 14px}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+  .tab{
+    min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
+    font-size:16px;font-weight:700;color:var(--muted);padding:6px 2px;position:relative;
+  }
+  .tab.active{background:var(--amber);border-color:var(--amber);color:var(--amber-text)}
+  .tab .badge{
+    display:inline-block;min-width:22px;padding:1px 6px;border-radius:999px;margin-left:5px;
+    background:var(--red);color:#fff;font-size:12px;font-weight:800;vertical-align:2px;
+  }
+  .tab.active .badge{background:#231600;color:var(--amber)}
+  .view{display:none}
+  .view.active{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+  .card h2{font-size:17px;margin:0 0 10px;font-weight:800}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:1}
+  .btn{
+    min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);
+    font-size:16px;font-weight:700;padding:10px 14px;display:inline-flex;align-items:center;
+    justify-content:center;gap:8px;text-align:center;text-decoration:none;color:var(--text);
+  }
+  .btn.primary{background:var(--amber);border-color:var(--amber);color:var(--amber-text)}
+  .btn.green{background:var(--green);border-color:var(--green);color:#04150a}
+  .btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.small{min-height:46px;font-size:14px;padding:8px 10px;border-radius:12px}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.on{outline:3px solid var(--amber);outline-offset:1px}
+  label.flabel{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:0 0 6px}
+  select,input[type=text]{
+    width:100%;min-height:54px;border-radius:14px;border:1px solid var(--line);
+    background:var(--panel2);padding:10px 12px;font-size:16px;
+  }
+  input[type=range]{width:100%;height:44px;accent-color:var(--amber);margin:0}
+  .note{color:var(--muted);font-size:13.5px;line-height:1.55;margin:10px 2px 0}
+  .note b{color:var(--text)}
+  /* Camera / editor stage */
+  .stage{
+    position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:18px;
+    overflow:hidden;border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .stage video,.stage img.fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .stage .ghost{opacity:.38;pointer-events:none}
+  .stage .empty{
+    position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+    color:var(--muted);text-align:center;padding:20px;font-size:15px;line-height:1.5;background:#0a0e12;
+  }
+  .obox{
+    position:absolute;border:3px dashed rgba(255,255,255,.85);border-radius:8px;pointer-events:none;
+    background:rgba(255,176,32,.07);
+  }
+  .obox .olabel{
+    position:absolute;top:-2px;left:-2px;max-width:100%;padding:2px 7px;border-radius:6px 0 8px 0;
+    background:rgba(10,14,18,.82);color:#fff;font-size:12px;font-weight:700;line-height:1.35;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .obox.ok{border:3px solid var(--green);background:rgba(34,197,94,.14)}
+  .obox.ok .olabel{background:var(--green);color:#04150a}
+  .obox.missing{border:3px solid var(--red);background:rgba(240,68,56,.22)}
+  .obox.missing .olabel{background:var(--red);color:#fff}
+  .ebox{
+    position:absolute;border:3px solid var(--amber);border-radius:8px;background:rgba(255,176,32,.12);
+    cursor:move;
+  }
+  .ebox.sel{border-color:#fff;background:rgba(255,176,32,.24)}
+  .ebox .elabel{
+    position:absolute;top:-2px;left:-2px;max-width:calc(100% + 4px);padding:2px 7px;border-radius:6px 0 8px 0;
+    background:var(--amber);color:var(--amber-text);font-size:12px;font-weight:800;line-height:1.35;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+  }
+  .ebox .handle{
+    position:absolute;right:-14px;bottom:-14px;width:34px;height:34px;border-radius:50%;
+    background:#fff;border:3px solid var(--amber);cursor:nwse-resize;touch-action:none;
+  }
+  .banner{
+    display:none;border-radius:16px;padding:16px;font-size:21px;font-weight:800;line-height:1.35;
+    margin-top:12px;text-align:center;
+  }
+  .banner.show{display:block}
+  .banner.ok{background:var(--green-bg);border:2px solid var(--green);color:#7ee2a3}
+  .banner.bad{background:var(--red-bg);border:2px solid var(--red);color:#ffb3ab}
+  .banner small{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-top:5px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .chip{
+    padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);
+    font-size:13.5px;font-weight:700;color:var(--muted);
+  }
+  .chip.ok{border-color:var(--green);color:#7ee2a3}
+  .chip.missing{border-color:var(--red);color:#ffb3ab;background:var(--red-bg)}
+  .switchrow{
+    display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:14px;padding:10px 14px;min-height:58px;cursor:pointer;
+  }
+  .switchrow input{width:28px;height:28px;accent-color:var(--amber);flex:none;margin:0}
+  .switchrow .t{font-weight:700;font-size:15.5px;line-height:1.3}
+  .switchrow .d{color:var(--muted);font-size:12.5px;line-height:1.35}
+  .sens-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .sens-head .val{font-weight:800;color:var(--amber);font-size:15px;white-space:nowrap}
+  .sens-ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;margin-top:-4px}
+  /* Editor box list */
+  .boxrow{display:flex;gap:9px;align-items:center;margin-bottom:9px}
+  .boxrow .num{
+    flex:none;width:36px;height:36px;border-radius:10px;background:var(--amber);color:var(--amber-text);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
+  }
+  .boxrow input{flex:1;min-height:50px}
+  .boxrow .del{
+    flex:none;width:50px;height:50px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);color:#ffb3ab;font-size:19px;font-weight:800;
+  }
+  /* Template + history lists */
+  .tpl{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .tpl:first-of-type{border-top:none}
+  .tpl img{width:92px;height:69px;object-fit:cover;border-radius:10px;flex:none;background:#000}
+  .tpl .meta{flex:1;min-width:0}
+  .tpl .name{font-weight:800;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tpl .info{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .tpl .acts{display:flex;flex-direction:column;gap:6px;flex:none}
+  .tpl .acts .btn{min-height:40px;font-size:13px;padding:5px 12px;border-radius:10px}
+  .hist{margin-bottom:16px}
+  .hist img{width:100%;border-radius:14px;display:block;background:#000;border:1px solid var(--line)}
+  .hist .meta{margin:9px 2px;font-size:14.5px;line-height:1.5}
+  .hist .meta .miss{color:#ffb3ab;font-weight:800}
+  .hist .meta .time{color:var(--muted);font-size:13px}
+  .empty-state{color:var(--muted);text-align:center;padding:26px 16px;line-height:1.6;font-size:15px}
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%) translateY(20px);z-index:50;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#fff;color:#111;border-radius:999px;padding:12px 20px;font-weight:700;font-size:15px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;
+    box-shadow:0 8px 30px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Check thiếu món bằng camera</h1>
+  <p class="sub">Tạo mẫu hộp đủ món, vẽ ô từng món. Khi check, món nào thiếu app báo đỏ, kêu bíp và tự chụp ảnh lưu lại.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" id="tab-check" type="button">📷 Check</button>
+    <button class="tab" id="tab-template" type="button">🧩 Mẫu</button>
+    <button class="tab" id="tab-history" type="button">🖼 Lịch sử<span class="badge" id="hist-badge" hidden>0</span></button>
+  </div>
+
+  <!-- ============ CHECK ============ -->
+  <section class="view active" id="view-check">
+    <div class="card">
+      <label class="flabel" for="tpl-select">Mẫu để check</label>
+      <select id="tpl-select"></select>
+      <div id="no-template" class="empty-state" hidden>
+        Chưa có mẫu nào.<br>Tạo mẫu hộp đủ món trước đã nhé.
+        <div style="margin-top:14px"><button class="btn primary" id="goto-create" type="button" style="width:100%">＋ Tạo mẫu mới</button></div>
+      </div>
+    </div>
+
+    <div class="stage" id="check-stage">
+      <video id="cam" playsinline muted autoplay hidden></video>
+      <img id="still" class="fill" alt="Ảnh đang check" hidden>
+      <img id="ghost" class="fill ghost" alt="" hidden>
+      <div id="overlay"></div>
+      <div class="empty" id="cam-empty">
+        <div style="font-size:40px">📷</div>
+        <div>Bấm <b style="color:var(--text)">Mở camera</b>, đặt hộp trùng đúng các khung ô trên màn hình rồi bấm <b style="color:var(--text)">CHECK</b>.</div>
+      </div>
+    </div>
+
+    <div class="banner" id="banner"></div>
+    <div class="chips" id="chips"></div>
+
+    <div style="margin-top:14px;display:grid;gap:10px">
+      <button class="btn green" id="btn-check" type="button" style="min-height:68px;font-size:21px;font-weight:800">✔ CHECK</button>
+      <div class="row">
+        <button class="btn primary" id="btn-cam" type="button">📷 Mở camera</button>
+        <button class="btn" id="btn-ghost" type="button" aria-pressed="false">👻 Ảnh mẫu mờ</button>
+        <button class="btn" id="btn-torch" type="button" hidden>🔦 Đèn</button>
+      </div>
+      <label class="switchrow" for="auto-toggle">
+        <input type="checkbox" id="auto-toggle">
+        <span><span class="t">Tự check liên tục</span><br><span class="d">Camera tự soi mỗi giây, thấy thiếu là báo + chụp luôn, khỏi bấm.</span></span>
+      </label>
+      <div class="row">
+        <button class="btn" id="btn-photo-check" type="button">🖼 Check bằng ảnh chụp / chọn</button>
+        <button class="btn" id="btn-clear-still" type="button" hidden>↩ Về camera</button>
+      </div>
+      <input type="file" id="photo-check-input" accept="image/*" capture="environment" hidden>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="sens-head">
+        <label class="flabel" for="sensitivity" style="margin:0">Độ nhạy</label>
+        <span class="val" id="sens-val"></span>
+      </div>
+      <input type="range" id="sensitivity" min="1" max="10" step="1" value="5">
+      <div class="sens-ends"><span>Ít nhạy (ít báo nhầm)</span><span>Nhạy (bắt thiếu kỹ)</span></div>
+      <p class="note">⚠️ <b>Để hộp đúng vị trí, cùng khoảng cách và ánh sáng như ảnh mẫu thì check mới chuẩn.</b> Bật “Ảnh mẫu mờ” để căn hộp trùng khung. Món có màu giống khay trống dễ báo nhầm — chỉnh độ nhạy cho hợp chỗ làm của bạn.</p>
+    </div>
+  </section>
+
+  <!-- ============ TEMPLATE ============ -->
+  <section class="view" id="view-template">
+    <div class="card">
+      <h2 id="editor-title">Tạo mẫu mới</h2>
+      <label class="flabel" for="tpl-name">Tên mẫu</label>
+      <input type="text" id="tpl-name" placeholder="Ví dụ: Bento gà 12 món" autocomplete="off">
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="btn-tpl-photo" type="button">📷 Chụp ảnh hộp mẫu</button>
+        <button class="btn" id="btn-tpl-pick" type="button">🖼 Chọn ảnh có sẵn</button>
+      </div>
+      <input type="file" id="tpl-photo-input" accept="image/*" capture="environment" hidden>
+      <input type="file" id="tpl-pick-input" accept="image/*" hidden>
+      <p class="note">Chụp hộp <b>đủ món</b>, nhìn từ trên xuống, hộp nằm gọn trong khung. Ảnh sẽ được cắt đúng khung 4:3 như lúc check.</p>
+    </div>
+
+    <div class="stage" id="editor-stage">
+      <img id="editor-img" class="fill" alt="Ảnh hộp mẫu" hidden>
+      <div id="editor-boxes"></div>
+      <div class="empty" id="editor-empty">
+        <div style="font-size:40px">🍱</div>
+        <div>Chụp hoặc chọn ảnh hộp mẫu ở trên,<br>rồi <b style="color:var(--text)">kéo vẽ ô</b> quanh từng món ngay trên ảnh.</div>
+      </div>
+    </div>
+    <p class="note">✏️ <b>Kéo</b> trên ảnh để vẽ ô mới · chạm 1 cái để thêm ô nhanh · kéo ô để dời · kéo nút tròn góc dưới-phải để đổi cỡ. Vẽ được 12 món trở lên.</p>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Chia ô nhanh</h2>
+      <div class="row">
+        <button class="btn small" type="button" data-grid="6">6 ô</button>
+        <button class="btn small" type="button" data-grid="9">9 ô</button>
+        <button class="btn small" type="button" data-grid="12">12 ô</button>
+        <button class="btn small" type="button" id="btn-clear-boxes">Xóa hết ô</button>
+      </div>
+      <p class="note">Chia sẵn rồi kéo từng ô cho khớp vị trí món thật.</p>
+    </div>
+
+    <div class="card">
+      <h2>Tên từng món (<span id="box-count">0</span> món)</h2>
+      <div id="box-list"><div class="empty-state">Chưa có ô nào. Vẽ ô trên ảnh mẫu đi bạn.</div></div>
+      <div style="display:grid;gap:10px;margin-top:12px">
+        <button class="btn primary" id="btn-save-tpl" type="button" style="min-height:62px;font-size:18px;font-weight:800">💾 Lưu mẫu</button>
+        <button class="btn" id="btn-new-tpl" type="button">＋ Làm mẫu khác (xóa phần đang sửa)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Mẫu đã lưu trên máy</h2>
+      <div id="tpl-list"><div class="empty-state">Chưa lưu mẫu nào.</div></div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section class="view" id="view-history">
+    <div class="card">
+      <h2>Ảnh tự chụp khi thiếu món</h2>
+      <p class="note" style="margin-top:0">Mỗi lần check thấy thiếu, app tự chụp lại kèm giờ và tên món thiếu, lưu ngay trên máy này. Bấm <b>Tải ảnh</b> để lưu về thư viện / gửi cho quản lý.</p>
+      <button class="btn danger small" id="btn-clear-history" type="button" style="width:100%">Xóa hết lịch sử</button>
+    </div>
+    <div id="hist-list"><div class="empty-state">Chưa có ảnh nào.<br>Check mà đủ món thì không chụp đâu, yên tâm.</div></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var FRAME_W=960, FRAME_H=720;
+
+/* ---------- IndexedDB (lưu mẫu + lịch sử trên máy) ---------- */
+var DB={db:null,
+  open:function(){return new Promise(function(res,rej){
+    if(!window.indexedDB){rej(new Error("no idb"));return}
+    var r=indexedDB.open("check-do-camera",1);
+    r.onupgradeneeded=function(){
+      r.result.createObjectStore("templates",{keyPath:"id"});
+      r.result.createObjectStore("history",{keyPath:"id"});
+    };
+    r.onsuccess=function(){DB.db=r.result;res()};
+    r.onerror=function(){rej(r.error)};
+  })},
+  req:function(store,mode,fn){return new Promise(function(res,rej){
+    var t=DB.db.transaction(store,mode), s=t.objectStore(store), q=fn(s);
+    q.onsuccess=function(){res(q.result)};
+    q.onerror=function(){rej(q.error)};
+  })},
+  all:function(store){return DB.req(store,"readonly",function(s){return s.getAll()})},
+  put:function(store,v){return DB.req(store,"readwrite",function(s){return s.put(v)})},
+  del:function(store,id){return DB.req(store,"readwrite",function(s){return s.delete(id)})},
+  clear:function(store){return DB.req(store,"readwrite",function(s){return s.clear()})}
+};
+
+/* ---------- State ---------- */
+var templates=[], history=[], currentTplId=null;
+var editor={id:null,image:null,boxes:[],sel:-1};
+var stream=null, autoTimer=null, lastAutoKey="", lastCaptureAt=0, prevAutoKey="";
+var stillCanvas=null, ghostOn=false, torchOn=false;
+var tplCanvasCache={};
+var sensitivity=parseInt(localStorage.getItem("cdc-sens")||"5",10);
+if(!(sensitivity>=1&&sensitivity<=10))sensitivity=5;
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
+function threshold(){return 36-sensitivity*2.4}
+function currentTpl(){for(var i=0;i<templates.length;i++)if(templates[i].id===currentTplId)return templates[i];return null}
+
+/* ---------- Tabs ---------- */
+function showView(name){
+  ["check","template","history"].forEach(function(n){
+    $("view-"+n).classList.toggle("active",n===name);
+    $("tab-"+n).classList.toggle("active",n===name);
+  });
+  if(name!=="check")stopAuto();
+  window.scrollTo(0,0);
+}
+$("tab-check").onclick=function(){showView("check")};
+$("tab-template").onclick=function(){showView("template")};
+$("tab-history").onclick=function(){showView("history")};
+$("goto-create").onclick=function(){showView("template")};
+
+/* ---------- Ảnh: cắt khung 4:3 ---------- */
+function loadImage(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
+function cropToFrame(source,sw,sh){
+  var c=document.createElement("canvas");c.width=FRAME_W;c.height=FRAME_H;
+  var ctx=c.getContext("2d");
+  var target=FRAME_W/FRAME_H, ratio=sw/sh, cw,ch,cx,cy;
+  if(ratio>target){ch=sh;cw=sh*target;cx=(sw-cw)/2;cy=0}
+  else{cw=sw;ch=sw/target;cx=0;cy=(sh-ch)/2}
+  ctx.drawImage(source,cx,cy,cw,ch,0,0,FRAME_W,FRAME_H);
+  return c;
+}
+function fileToFrameDataUrl(file){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file);
+    loadImage(url).then(function(img){
+      var c=cropToFrame(img,img.naturalWidth,img.naturalHeight);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL("image/jpeg",0.85));
+    }).catch(rej);
+  });
+}
+function templateCanvas(tpl){
+  if(tplCanvasCache[tpl.id])return Promise.resolve(tplCanvasCache[tpl.id]);
+  return loadImage(tpl.image).then(function(img){
+    var c=document.createElement("canvas");c.width=FRAME_W;c.height=FRAME_H;
+    c.getContext("2d").drawImage(img,0,0,FRAME_W,FRAME_H);
+    tplCanvasCache[tpl.id]=c;return c;
+  });
+}
+
+/* ---------- So sánh từng ô với mẫu ---------- */
+var featCanvas=document.createElement("canvas");featCanvas.width=16;featCanvas.height=16;
+var featCtx=featCanvas.getContext("2d",{willReadFrequently:true});
+function boxFeatures(canvas,box){
+  var x=box.x/100*FRAME_W,y=box.y/100*FRAME_H,w=Math.max(4,box.w/100*FRAME_W),h=Math.max(4,box.h/100*FRAME_H);
+  featCtx.drawImage(canvas,x,y,w,h,0,0,16,16);
+  var d=featCtx.getImageData(0,0,16,16).data, cells=[], lum=[];
+  for(var i=0;i<d.length;i+=4){
+    cells.push([d[i],d[i+1],d[i+2]]);
+    lum.push(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);
+  }
+  var mean=lum.reduce(function(a,b){return a+b},0)/lum.length;
+  var sd=Math.sqrt(lum.reduce(function(a,b){return a+(b-mean)*(b-mean)},0)/lum.length);
+  return {cells:cells,mean:mean,sd:sd};
+}
+function frameMean(canvas){
+  featCtx.drawImage(canvas,0,0,FRAME_W,FRAME_H,0,0,16,16);
+  var d=featCtx.getImageData(0,0,16,16).data,sum=0,n=0;
+  for(var i=0;i<d.length;i+=4){sum+=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];n++}
+  return sum/n;
+}
+function analyze(tpl,frame){
+  return templateCanvas(tpl).then(function(tplC){
+    var gain=frameMean(tplC)/Math.max(1,frameMean(frame));
+    gain=Math.max(0.82,Math.min(1.22,gain)); /* bù sáng tối chung, không bù từng ô */
+    var thr=threshold(), results=[];
+    tpl.boxes.forEach(function(box){
+      var a=boxFeatures(tplC,box), b=boxFeatures(frame,box), diff=0;
+      for(var i=0;i<a.cells.length;i++){
+        diff+=Math.abs(a.cells[i][0]-Math.min(255,b.cells[i][0]*gain));
+        diff+=Math.abs(a.cells[i][1]-Math.min(255,b.cells[i][1]*gain));
+        diff+=Math.abs(a.cells[i][2]-Math.min(255,b.cells[i][2]*gain));
+      }
+      diff/=a.cells.length*3;
+      var score=diff+0.35*Math.abs(a.sd-b.sd); /* màu + kết cấu */
+      results.push({box:box,score:score,missing:score>thr});
+    });
+    return results;
+  });
+}
+
+/* ---------- Âm thanh + rung ---------- */
+var audioCtx=null;
+function beep(freq,at,dur){
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(0.001,audioCtx.currentTime+at);
+  g.gain.exponentialRampToValueAtTime(0.35,audioCtx.currentTime+at+0.02);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+at+dur);
+  o.connect(g);g.connect(audioCtx.destination);
+  o.start(audioCtx.currentTime+at);o.stop(audioCtx.currentTime+at+dur+0.05);
+}
+function alertSound(ok){
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    if(ok){beep(660,0,0.16);beep(880,0.16,0.22)}
+    else{beep(950,0,0.14);beep(950,0.2,0.14);beep(950,0.4,0.22)}
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate(ok?60:[220,90,220,90,320]);
+}
+
+/* ---------- Hiển thị kết quả check ---------- */
+function renderOverlay(results){
+  var tpl=currentTpl(), ov=$("overlay");ov.innerHTML="";
+  if(!tpl)return;
+  tpl.boxes.forEach(function(box,i){
+    var d=document.createElement("div");d.className="obox";
+    d.style.left=box.x+"%";d.style.top=box.y+"%";d.style.width=box.w+"%";d.style.height=box.h+"%";
+    if(results&&results[i])d.classList.add(results[i].missing?"missing":"ok");
+    var lab=document.createElement("span");lab.className="olabel";
+    lab.textContent=(results&&results[i]?(results[i].missing?"✗ ":"✓ "):"")+box.name;
+    d.appendChild(lab);ov.appendChild(d);
+  });
+  var chips=$("chips");chips.innerHTML="";
+  if(results){
+    results.forEach(function(r){
+      var c=document.createElement("span");
+      c.className="chip "+(r.missing?"missing":"ok");
+      c.textContent=(r.missing?"✗ Thiếu: ":"✓ ")+r.box.name+" · lệch "+Math.round(r.score);
+      chips.appendChild(c);
+    });
+  }
+}
+function showBanner(results){
+  var missing=results.filter(function(r){return r.missing});
+  var b=$("banner");
+  if(missing.length===0){
+    b.className="banner show ok";
+    b.innerHTML="✅ ĐỦ MÓN — OK<small>"+results.length+"/"+results.length+" món khớp mẫu</small>";
+  }else{
+    b.className="banner show bad";
+    b.innerHTML="🚨 THIẾU: "+esc(missing.map(function(r){return r.box.name}).join(", "))+
+      "<small>Đã tự chụp ảnh và lưu vào Lịch sử</small>";
+  }
+  return missing;
+}
+
+/* ---------- Chụp ảnh lưu lịch sử ---------- */
+function annotatedImage(frame,results,missing){
+  var c=document.createElement("canvas");c.width=FRAME_W;c.height=FRAME_H+74;
+  var ctx=c.getContext("2d");
+  ctx.drawImage(frame,0,0);
+  results.forEach(function(r){
+    var x=r.box.x/100*FRAME_W,y=r.box.y/100*FRAME_H,w=r.box.w/100*FRAME_W,h=r.box.h/100*FRAME_H;
+    ctx.lineWidth=6;ctx.strokeStyle=r.missing?"#f04438":"#22c55e";
+    ctx.strokeRect(x,y,w,h);
+    ctx.font="700 27px 'Be Vietnam Pro',sans-serif";
+    var label=(r.missing?"✗ ":"✓ ")+r.box.name;
+    var tw=ctx.measureText(label).width+20;
+    ctx.fillStyle=r.missing?"#f04438":"#22c55e";
+    ctx.fillRect(x,Math.max(0,y-38),Math.min(tw,FRAME_W-x),38);
+    ctx.fillStyle=r.missing?"#fff":"#04150a";
+    ctx.fillText(label,x+10,Math.max(27,y-10));
+  });
+  ctx.fillStyle="#0e1216";ctx.fillRect(0,FRAME_H,FRAME_W,74);
+  ctx.fillStyle="#ffb3ab";ctx.font="800 30px 'Be Vietnam Pro',sans-serif";
+  ctx.fillText("THIẾU: "+missing.map(function(r){return r.box.name}).join(", "),18,FRAME_H+34);
+  ctx.fillStyle="#9fb0bd";ctx.font="500 23px 'Be Vietnam Pro',sans-serif";
+  ctx.fillText(new Date().toLocaleString("vi-VN"),18,FRAME_H+64);
+  return c.toDataURL("image/jpeg",0.82);
+}
+function saveHistory(tpl,frame,results,missing){
+  var item={id:uid(),time:Date.now(),tplName:tpl.name,
+    missing:missing.map(function(r){return r.box.name}),
+    image:annotatedImage(frame,results,missing)};
+  history.unshift(item);
+  var extra=history.slice(60);history=history.slice(0,60);
+  DB.put("history",item).catch(function(){});
+  extra.forEach(function(h){DB.del("history",h.id).catch(function(){})});
+  renderHistory();
+}
+
+/* ---------- Chạy check ---------- */
+function runCheck(frame,opts){
+  opts=opts||{};
+  var tpl=currentTpl();
+  if(!tpl){toast("Chưa có mẫu — tạo mẫu trước đã");return Promise.resolve(null)}
+  return analyze(tpl,frame).then(function(results){
+    renderOverlay(results);
+    var missing=results.filter(function(r){return r.missing});
+    if(!opts.silent){
+      showBanner(results);
+      alertSound(missing.length===0);
+      if(missing.length>0){
+        saveHistory(tpl,frame,results,missing);
+        lastCaptureAt=Date.now();
+        toast("🚨 Thiếu "+missing.length+" món — đã chụp & lưu lịch sử");
+      }else toast("✅ Đủ món, OK!");
+    }
+    return {results:results,missing:missing};
+  });
+}
+function grabFrame(){
+  if(stillCanvas)return stillCanvas;
+  var v=$("cam");
+  if(!stream||!v.videoWidth)return null;
+  return cropToFrame(v,v.videoWidth,v.videoHeight);
+}
+$("btn-check").onclick=function(){
+  var frame=grabFrame();
+  if(!frame){toast("Mở camera trước, hoặc check bằng ảnh");return}
+  runCheck(frame);
+};
+
+/* ---------- Camera ---------- */
+function setCamUI(on){
+  $("cam").hidden=!on||!!stillCanvas;
+  $("cam-empty").style.display=(on||stillCanvas)?"none":"flex";
+  $("btn-cam").textContent=on?"⏹ Tắt camera":"📷 Mở camera";
+  $("btn-cam").classList.toggle("danger",on);
+  $("btn-cam").classList.toggle("primary",!on);
+}
+$("btn-cam").onclick=function(){
+  if(stream){stopCamera();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    toast("Máy/trình duyệt này không mở được camera — dùng “Check bằng ảnh”");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({
+    video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:960}},
+    audio:false
+  }).then(function(s){
+    stream=s;
+    var v=$("cam");v.srcObject=s;
+    stillCanvas=null;$("still").hidden=true;$("btn-clear-still").hidden=true;
+    setCamUI(true);
+    var track=s.getVideoTracks()[0];
+    var caps=track.getCapabilities?track.getCapabilities():{};
+    $("btn-torch").hidden=!caps.torch;
+    toast("Camera sẵn sàng — căn hộp trùng khung ô");
+    maybeStartAuto();
+  }).catch(function(){
+    toast("Không mở được camera. Cho phép quyền camera, mở bằng Safari, hoặc check bằng ảnh.");
+  });
+};
+function stopCamera(){
+  stopAuto();
+  if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+  $("cam").srcObject=null;$("btn-torch").hidden=true;torchOn=false;
+  setCamUI(false);
+}
+$("btn-torch").onclick=function(){
+  if(!stream)return;
+  torchOn=!torchOn;
+  stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]})
+    .then(function(){$("btn-torch").classList.toggle("on",torchOn)})
+    .catch(function(){toast("Máy này không bật đèn qua web được")});
+};
+$("btn-ghost").onclick=function(){
+  var tpl=currentTpl();
+  if(!tpl){toast("Chưa có mẫu");return}
+  ghostOn=!ghostOn;
+  var g=$("ghost");g.src=tpl.image;g.hidden=!ghostOn;
+  $("btn-ghost").classList.toggle("on",ghostOn);
+  $("btn-ghost").setAttribute("aria-pressed",ghostOn?"true":"false");
+  if(ghostOn)toast("Ảnh mẫu mờ đang hiện — căn hộp trùng lên ảnh mẫu");
+};
+
+/* Check bằng ảnh chụp/chọn (khi camera bị chặn) */
+$("btn-photo-check").onclick=function(){$("photo-check-input").click()};
+$("photo-check-input").onchange=function(e){
+  var f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  fileToFrameDataUrl(f).then(function(dataUrl){
+    return loadImage(dataUrl).then(function(img){
+      stillCanvas=cropToFrame(img,img.naturalWidth,img.naturalHeight);
+      var st=$("still");st.src=dataUrl;st.hidden=false;
+      $("btn-clear-still").hidden=false;
+      setCamUI(!!stream);
+      runCheck(stillCanvas);
+    });
+  }).catch(function(){toast("Không đọc được ảnh này")});
+};
+$("btn-clear-still").onclick=function(){
+  stillCanvas=null;$("still").hidden=true;$("btn-clear-still").hidden=true;
+  $("banner").className="banner";renderOverlay(null);setCamUI(!!stream);
+};
+
+/* ---------- Tự check liên tục ---------- */
+function maybeStartAuto(){
+  stopAuto();
+  if(!$("auto-toggle").checked||!stream)return;
+  prevAutoKey="";lastAutoKey="";
+  autoTimer=setInterval(function(){
+    var frame=grabFrame();
+    if(!frame||stillCanvas)return;
+    var tpl=currentTpl();if(!tpl)return;
+    analyze(tpl,frame).then(function(results){
+      renderOverlay(results);
+      var missing=results.filter(function(r){return r.missing});
+      var key=missing.map(function(r){return r.box.name}).sort().join("|");
+      if(key===""&&prevAutoKey!==""){
+        showBanner(results);alertSound(true);toast("✅ Đủ món, OK!");
+      }
+      /* Thiếu ổn định 2 nhịp liên tiếp mới báo + chụp, tránh báo nhầm lúc đang đặt hộp */
+      if(key!==""&&key===prevAutoKey&&key!==lastAutoKey&&Date.now()-lastCaptureAt>6000){
+        showBanner(results);alertSound(false);
+        saveHistory(tpl,frame,results,missing);
+        lastCaptureAt=Date.now();lastAutoKey=key;
+        toast("🚨 Thiếu: "+missing.map(function(r){return r.box.name}).join(", ")+" — đã chụp lưu lại");
+      }
+      if(key==="")lastAutoKey="";
+      prevAutoKey=key;
+    });
+  },900);
+}
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}}
+$("auto-toggle").onchange=function(){
+  if(this.checked&&!stream)toast("Mở camera lên là tự check chạy ngay");
+  maybeStartAuto();
+};
+
+/* ---------- Độ nhạy ---------- */
+function renderSens(){
+  $("sensitivity").value=sensitivity;
+  var names=["","Rất ít nhạy","Ít nhạy","Ít nhạy","Hơi ít nhạy","Vừa","Vừa","Hơi nhạy","Nhạy","Rất nhạy","Cực nhạy"];
+  $("sens-val").textContent=sensitivity+"/10 · "+names[sensitivity];
+}
+$("sensitivity").oninput=function(){
+  sensitivity=parseInt(this.value,10);
+  localStorage.setItem("cdc-sens",String(sensitivity));
+  renderSens();
+};
+
+/* ---------- Chọn mẫu ---------- */
+function renderTplSelect(){
+  var sel=$("tpl-select");sel.innerHTML="";
+  templates.forEach(function(t){
+    var o=document.createElement("option");o.value=t.id;
+    o.textContent=t.name+" ("+t.boxes.length+" món)";
+    sel.appendChild(o);
+  });
+  if(currentTplId)sel.value=currentTplId;
+  $("no-template").hidden=templates.length>0;
+  sel.hidden=templates.length===0;
+  var tpl=currentTpl();
+  if(tpl&&ghostOn)$("ghost").src=tpl.image;
+  renderOverlay(null);
+  $("banner").className="banner";$("chips").innerHTML="";
+}
+$("tpl-select").onchange=function(){
+  currentTplId=this.value;
+  localStorage.setItem("cdc-tpl",currentTplId);
+  renderTplSelect();
+};
+
+/* ---------- Editor mẫu ---------- */
+function renderEditor(){
+  var img=$("editor-img");
+  if(editor.image){img.src=editor.image;img.hidden=false;$("editor-empty").style.display="none"}
+  else{img.hidden=true;$("editor-empty").style.display="flex"}
+  var wrap=$("editor-boxes");wrap.innerHTML="";
+  editor.boxes.forEach(function(box,i){
+    var d=document.createElement("div");
+    d.className="ebox"+(i===editor.sel?" sel":"");d.dataset.idx=i;
+    d.style.left=box.x+"%";d.style.top=box.y+"%";d.style.width=box.w+"%";d.style.height=box.h+"%";
+    var lab=document.createElement("span");lab.className="elabel";lab.id="elabel-"+i;
+    lab.textContent=(i+1)+". "+box.name;d.appendChild(lab);
+    var h=document.createElement("div");h.className="handle";h.dataset.handle="1";d.appendChild(h);
+    wrap.appendChild(d);
+  });
+  $("box-count").textContent=editor.boxes.length;
+}
+function renderBoxList(){
+  var list=$("box-list");list.innerHTML="";
+  if(editor.boxes.length===0){
+    list.innerHTML='<div class="empty-state">Chưa có ô nào. Vẽ ô trên ảnh mẫu đi bạn.</div>';
+    return;
+  }
+  editor.boxes.forEach(function(box,i){
+    var row=document.createElement("div");row.className="boxrow";
+    var num=document.createElement("div");num.className="num";num.textContent=i+1;
+    var inp=document.createElement("input");inp.type="text";inp.value=box.name;
+    inp.placeholder="Tên món "+(i+1);inp.autocomplete="off";
+    inp.oninput=function(){
+      box.name=inp.value;
+      var lab=$("elabel-"+i);if(lab)lab.textContent=(i+1)+". "+box.name;
+    };
+    inp.onfocus=function(){editor.sel=i;renderEditor()};
+    var del=document.createElement("button");del.type="button";del.className="del";
+    del.textContent="✕";del.setAttribute("aria-label","Xóa ô "+(i+1));
+    del.onclick=function(){
+      editor.boxes.splice(i,1);editor.sel=-1;renderEditor();renderBoxList();
+    };
+    row.appendChild(num);row.appendChild(inp);row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+function setEditorImage(dataUrl){
+  editor.image=dataUrl;renderEditor();
+  toast("Ảnh mẫu xong — kéo vẽ ô quanh từng món");
+}
+$("btn-tpl-photo").onclick=function(){$("tpl-photo-input").click()};
+$("btn-tpl-pick").onclick=function(){$("tpl-pick-input").click()};
+function onTplFile(e){
+  var f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  fileToFrameDataUrl(f).then(setEditorImage).catch(function(){toast("Không đọc được ảnh này")});
+}
+$("tpl-photo-input").onchange=onTplFile;
+$("tpl-pick-input").onchange=onTplFile;
+
+/* Vẽ / dời / đổi cỡ ô bằng chạm-kéo */
+(function(){
+  var stage=$("editor-stage"), drag=null;
+  function pos(e){
+    var r=stage.getBoundingClientRect();
+    return {
+      x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),
+      y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))
+    };
+  }
+  stage.addEventListener("pointerdown",function(e){
+    if(!editor.image){toast("Chụp/chọn ảnh hộp mẫu trước đã");return}
+    e.preventDefault();
+    stage.setPointerCapture(e.pointerId);
+    var p=pos(e);
+    var boxEl=e.target.closest?e.target.closest(".ebox"):null;
+    if(boxEl&&e.target.dataset&&e.target.dataset.handle){
+      var i=+boxEl.dataset.idx;editor.sel=i;
+      drag={mode:"resize",idx:i};
+    }else if(boxEl){
+      var j=+boxEl.dataset.idx;editor.sel=j;
+      drag={mode:"move",idx:j,sx:p.x,sy:p.y,orig:Object.assign({},editor.boxes[j])};
+    }else{
+      var n=editor.boxes.length+1;
+      editor.boxes.push({name:"Món "+n,x:p.x,y:p.y,w:0.1,h:0.1});
+      editor.sel=editor.boxes.length-1;
+      drag={mode:"draw",idx:editor.sel,ax:p.x,ay:p.y};
+      renderBoxList();
+    }
+    renderEditor();
+  });
+  stage.addEventListener("pointermove",function(e){
+    if(!drag)return;
+    e.preventDefault();
+    var p=pos(e), box=editor.boxes[drag.idx];
+    if(!box)return;
+    if(drag.mode==="draw"){
+      box.x=Math.min(drag.ax,p.x);box.y=Math.min(drag.ay,p.y);
+      box.w=Math.abs(p.x-drag.ax);box.h=Math.abs(p.y-drag.ay);
+    }else if(drag.mode==="move"){
+      box.x=Math.max(0,Math.min(100-box.w,drag.orig.x+(p.x-drag.sx)));
+      box.y=Math.max(0,Math.min(100-box.h,drag.orig.y+(p.y-drag.sy)));
+    }else if(drag.mode==="resize"){
+      box.w=Math.max(4,Math.min(100-box.x,p.x-box.x));
+      box.h=Math.max(4,Math.min(100-box.y,p.y-box.y));
+    }
+    renderEditor();
+  });
+  function endDrag(){
+    if(!drag)return;
+    var box=editor.boxes[drag.idx];
+    if(drag.mode==="draw"&&box&&(box.w<3||box.h<3)){
+      /* Chạm 1 cái: thêm ô cỡ chuẩn quanh điểm chạm */
+      box.w=20;box.h=17;
+      box.x=Math.max(0,Math.min(80,box.x-10));
+      box.y=Math.max(0,Math.min(83,box.y-8.5));
+      renderEditor();
+      toast("Đã thêm ô "+(drag.idx+1)+" — kéo dời / đổi cỡ, đặt tên món ở dưới");
+    }
+    drag=null;
+  }
+  stage.addEventListener("pointerup",endDrag);
+  stage.addEventListener("pointercancel",endDrag);
+})();
+
+/* Chia ô nhanh */
+document.querySelectorAll("[data-grid]").forEach(function(btn){
+  btn.onclick=function(){
+    if(!editor.image){toast("Chụp/chọn ảnh hộp mẫu trước đã");return}
+    var n=+btn.dataset.grid;
+    var cols=n===6?3:(n===9?3:4), rows=n/cols;
+    var oldNames=editor.boxes.map(function(b){return b.name});
+    var mx=4,my=5,gx=2,gy=2.6;
+    var w=(100-mx*2-gx*(cols-1))/cols, h=(100-my*2-gy*(rows-1))/rows;
+    editor.boxes=[];
+    for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
+      var i=r*cols+c;
+      editor.boxes.push({name:oldNames[i]||("Món "+(i+1)),
+        x:mx+c*(w+gx),y:my+r*(h+gy),w:w,h:h});
+    }
+    editor.sel=-1;renderEditor();renderBoxList();
+    toast("Đã chia "+n+" ô — kéo từng ô cho khớp món, rồi đặt tên");
+  };
+});
+$("btn-clear-boxes").onclick=function(){
+  editor.boxes=[];editor.sel=-1;renderEditor();renderBoxList();
+};
+
+/* Lưu / sửa / xóa mẫu */
+$("btn-save-tpl").onclick=function(){
+  if(!editor.image){toast("Chưa có ảnh mẫu");return}
+  if(editor.boxes.length===0){toast("Vẽ ít nhất 1 ô quanh món đã");return}
+  var name=$("tpl-name").value.trim()||("Mẫu bento "+(templates.length+1));
+  editor.boxes.forEach(function(b,i){if(!b.name.trim())b.name="Món "+(i+1)});
+  var tpl={id:editor.id||uid(),name:name,image:editor.image,
+    boxes:editor.boxes.map(function(b){return{name:b.name.trim(),x:b.x,y:b.y,w:b.w,h:b.h}}),
+    created:Date.now()};
+  var idx=templates.findIndex(function(t){return t.id===tpl.id});
+  if(idx>=0)templates[idx]=tpl;else templates.unshift(tpl);
+  delete tplCanvasCache[tpl.id];
+  currentTplId=tpl.id;localStorage.setItem("cdc-tpl",currentTplId);
+  DB.put("templates",tpl).then(function(){
+    toast("💾 Đã lưu mẫu “"+name+"” ("+tpl.boxes.length+" món)");
+  }).catch(function(){toast("Lưu trên máy không được — thử lại")});
+  renderTplList();renderTplSelect();
+  showView("check");
+};
+$("btn-new-tpl").onclick=function(){
+  editor={id:null,image:null,boxes:[],sel:-1};
+  $("tpl-name").value="";$("editor-title").textContent="Tạo mẫu mới";
+  renderEditor();renderBoxList();
+};
+function editTemplate(tpl){
+  editor={id:tpl.id,image:tpl.image,sel:-1,
+    boxes:tpl.boxes.map(function(b){return Object.assign({},b)})};
+  $("tpl-name").value=tpl.name;
+  $("editor-title").textContent="Sửa mẫu: "+tpl.name;
+  renderEditor();renderBoxList();showView("template");
+  toast("Đang sửa mẫu — xong bấm Lưu mẫu");
+}
+function twoStep(btn,label,fn){
+  if(btn.dataset.arm==="1"){btn.dataset.arm="";btn.textContent=label;fn();return}
+  btn.dataset.arm="1";var old=btn.textContent;btn.textContent="Chắc chắn?";
+  setTimeout(function(){if(btn.dataset.arm==="1"){btn.dataset.arm="";btn.textContent=old}},3000);
+}
+function renderTplList(){
+  var list=$("tpl-list");list.innerHTML="";
+  if(templates.length===0){
+    list.innerHTML='<div class="empty-state">Chưa lưu mẫu nào.</div>';return;
+  }
+  templates.forEach(function(tpl){
+    var row=document.createElement("div");row.className="tpl";
+    var img=document.createElement("img");img.src=tpl.image;img.alt="Ảnh mẫu "+tpl.name;
+    var meta=document.createElement("div");meta.className="meta";
+    meta.innerHTML='<div class="name">'+esc(tpl.name)+'</div><div class="info">'+
+      tpl.boxes.length+" món · "+esc(tpl.boxes.map(function(b){return b.name}).join(", "))+"</div>";
+    var acts=document.createElement("div");acts.className="acts";
+    var use=document.createElement("button");use.type="button";use.className="btn primary";use.textContent="Check mẫu này";
+    use.onclick=function(){
+      currentTplId=tpl.id;localStorage.setItem("cdc-tpl",currentTplId);
+      renderTplSelect();showView("check");
+    };
+    var edit=document.createElement("button");edit.type="button";edit.className="btn";edit.textContent="Sửa";
+    edit.onclick=function(){editTemplate(tpl)};
+    var del=document.createElement("button");del.type="button";del.className="btn";del.textContent="Xóa";
+    del.onclick=function(){twoStep(del,"Xóa",function(){
+      templates=templates.filter(function(t){return t.id!==tpl.id});
+      delete tplCanvasCache[tpl.id];
+      DB.del("templates",tpl.id).catch(function(){});
+      if(currentTplId===tpl.id)currentTplId=templates.length?templates[0].id:null;
+      renderTplList();renderTplSelect();toast("Đã xóa mẫu");
+    })};
+    acts.appendChild(use);acts.appendChild(edit);acts.appendChild(del);
+    row.appendChild(img);row.appendChild(meta);row.appendChild(acts);
+    list.appendChild(row);
+  });
+}
+
+/* ---------- Lịch sử ---------- */
+function renderHistory(){
+  var badge=$("hist-badge");
+  badge.hidden=history.length===0;badge.textContent=history.length;
+  var list=$("hist-list");list.innerHTML="";
+  if(history.length===0){
+    list.innerHTML='<div class="empty-state">Chưa có ảnh nào.<br>Check mà đủ món thì không chụp đâu, yên tâm.</div>';
+    return;
+  }
+  history.forEach(function(h){
+    var card=document.createElement("div");card.className="hist";
+    var img=document.createElement("img");img.src=h.image;
+    img.alt="Ảnh hộp thiếu món "+h.missing.join(", ");
+    var meta=document.createElement("div");meta.className="meta";
+    meta.innerHTML='<span class="miss">Thiếu: '+esc(h.missing.join(", "))+'</span><br>'+
+      esc(h.tplName)+' · <span class="time">'+new Date(h.time).toLocaleString("vi-VN")+"</span>";
+    var row=document.createElement("div");row.className="row";
+    var dl=document.createElement("a");dl.className="btn primary small";
+    dl.textContent="⬇ Tải ảnh về";dl.href=h.image;
+    var d=new Date(h.time);
+    dl.download="thieu-mon-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+
+      String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+
+      String(d.getMinutes()).padStart(2,"0")+String(d.getSeconds()).padStart(2,"0")+".jpg";
+    var del=document.createElement("button");del.type="button";del.className="btn small";del.textContent="Xóa ảnh này";
+    del.onclick=function(){twoStep(del,"Xóa ảnh này",function(){
+      history=history.filter(function(x){return x.id!==h.id});
+      DB.del("history",h.id).catch(function(){});
+      renderHistory();
+    })};
+    row.appendChild(dl);row.appendChild(del);
+    card.appendChild(img);card.appendChild(meta);card.appendChild(row);
+    list.appendChild(card);
+  });
+}
+$("btn-clear-history").onclick=function(){
+  var btn=this;
+  twoStep(btn,"Xóa hết lịch sử",function(){
+    history=[];DB.clear("history").catch(function(){});
+    renderHistory();toast("Đã xóa hết lịch sử");
+  });
+};
+
+/* ---------- Khởi động ---------- */
+renderSens();renderEditor();renderBoxList();setCamUI(false);
+DB.open().then(function(){
+  return Promise.all([DB.all("templates"),DB.all("history")]);
+}).then(function(res){
+  templates=(res[0]||[]).sort(function(a,b){return b.created-a.created});
+  history=(res[1]||[]).sort(function(a,b){return b.time-a.time});
+  var saved=localStorage.getItem("cdc-tpl");
+  currentTplId=templates.some(function(t){return t.id===saved})?saved:
+    (templates.length?templates[0].id:null);
+  renderTplSelect();renderTplList();renderHistory();
+}).catch(function(){
+  renderTplSelect();renderTplList();renderHistory();
+  toast("Máy này không lưu được mẫu/lịch sử (IndexedDB bị chặn)");
+});
+})();
+</script>
+</body>
+</html>
