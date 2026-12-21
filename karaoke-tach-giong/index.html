@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Karaoke Tách Giọng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#eceef6; --panel:#ffffff; --panel2:#f4f5fb; --ink:#17182b; --muted:#62657e;
+  --line:#dde0ee; --accent:#e91e7f; --accent2:#7c3aed; --cyan:#0891b2; --ok:#0e9f6e; --warn:#d97706;
+  --shadow:0 18px 45px rgba(35,30,90,.13);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#080812;--panel:#121222;--panel2:#191930;--ink:#f2f2fa;--muted:#a6a8c3;--line:#282845;--cyan:#22d3ee;--shadow:0 18px 45px rgba(0,0,0,.45)}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+.layout{display:grid;grid-template-columns:minmax(330px,470px) 1fr;gap:20px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.wrap{padding:10px 10px 34px}}
+
+/* ---------- STAGE 9:16 ---------- */
+.stage-col{position:sticky;top:14px}
+@media(max-width:900px){.stage-col{position:static}}
+.stage{position:relative;margin:0 auto;width:min(100%,calc((100dvh - 28px)*9/16));min-width:min(100%,320px);
+  aspect-ratio:9/16;max-height:calc(100dvh - 28px);border-radius:28px;overflow:hidden;color:#fff;
+  background:
+    radial-gradient(120% 55% at 50% -8%,rgba(233,30,127,.55),transparent 60%),
+    radial-gradient(90% 45% at 88% 30%,rgba(34,211,238,.34),transparent 62%),
+    radial-gradient(90% 50% at 8% 78%,rgba(124,58,237,.5),transparent 62%),
+    linear-gradient(180deg,#191233 0%,#0d0a24 46%,#070614 100%);
+  box-shadow:0 30px 70px rgba(20,8,60,.5),inset 0 0 0 1px rgba(255,255,255,.14);
+  display:flex;flex-direction:column;padding:14px 16px 12px}
+@media(max-width:900px){.stage{width:100%;max-height:none;min-height:640px}}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.4px);background-size:26px 26px;
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent 42%);mask-image:linear-gradient(180deg,#000,transparent 42%)}
+.stage>*{position:relative;z-index:1;flex:none}
+.stage>.lyrics{flex:1 1 auto}
+.stage-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.live-badge{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.14em;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:7px 11px;border-radius:999px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#ff3b6b;box-shadow:0 0 10px #ff3b6b}
+.stage.playing .live-dot{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.45);opacity:.6}}
+.ab{display:flex;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:3px}
+.ab button{border:0;background:transparent;color:#cfd2ff;font-weight:700;font-size:13px;padding:8px 15px;border-radius:999px;min-height:36px}
+.ab button.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 16px rgba(233,30,127,.55)}
+.disc-zone{display:flex;flex-direction:column;align-items:center;margin-top:8px}
+.disc{width:clamp(92px,27%,128px);aspect-ratio:1;border-radius:50%;position:relative;flex:none;
+  background:repeating-radial-gradient(circle,#17172c 0 3px,#23233f 3px 5px);
+  box-shadow:0 16px 38px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.12),0 0 44px rgba(233,30,127,.35)}
+.disc::before{content:"";position:absolute;inset:31%;border-radius:50%;
+  background:conic-gradient(from 210deg,#ff2e88,#7c3aed,#22d3ee,#ff2e88);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+.disc::after{content:"";position:absolute;inset:47.5%;border-radius:50%;background:#0b0b18;box-shadow:0 0 0 3px #fff}
+.stage.playing .disc{animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.stage.playing .disc,.stage.playing .live-dot{animation:none}}
+#eq{width:100%;height:30px;margin-top:4px}
+.song-title{margin:2px 0 0;text-align:center;font-size:clamp(19px,5.4vw,25px);font-weight:900;line-height:1.25;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.song-sub{text-align:center;color:#c9ccf5;font-size:13px;margin-top:4px;min-height:18px}
+.lyrics{flex:1;min-height:56px;overflow-y:auto;scrollbar-width:none;margin:8px -4px 2px;padding:26% 6px;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 18%,#000 82%,transparent);
+  mask-image:linear-gradient(180deg,transparent,#000 18%,#000 82%,transparent)}
+.lyrics::-webkit-scrollbar{display:none}
+.lyr-line{text-align:center;font-weight:700;font-size:var(--lyr-size,20px);line-height:1.45;color:rgba(255,255,255,.42);
+  padding:6px 8px;border-radius:12px;transition:color .25s,transform .25s;cursor:pointer}
+.lyr-line.near{color:rgba(255,255,255,.75)}
+.lyr-line.current{color:#fff;transform:scale(1.06);
+  background:linear-gradient(90deg,transparent,rgba(233,30,127,.34),rgba(124,58,237,.34),transparent);
+  text-shadow:0 0 22px rgba(255,46,136,.85)}
+.lyr-line.placeholder{cursor:default;font-size:17px}
+.strength-box{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:8px 14px 6px;backdrop-filter:blur(6px)}
+.strength-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}
+.strength-head output{font-size:19px;font-weight:900;color:#ff7ab8;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--cyan))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;
+  background:#fff;border:3px solid var(--accent);box-shadow:0 3px 12px rgba(0,0,0,.45)}
+input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--cyan))}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+.seek-row{display:flex;align-items:center;gap:10px;margin-top:2px}
+.time{font-size:12px;font-variant-numeric:tabular-nums;color:#d7d9ff;min-width:38px;text-align:center}
+.transport{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:2px}
+.tbtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);
+  color:#fff;font-size:18px;display:grid;place-items:center}
+.tbtn.on{background:rgba(34,211,238,.35);border-color:var(--cyan)}
+.play-btn{width:60px;height:60px;border-radius:50%;border:0;color:#fff;font-size:29px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#ff2e88,#7c3aed);box-shadow:0 12px 32px rgba(233,30,127,.6)}
+.play-btn:active{transform:scale(.96)}
+.stage-upload{display:flex;gap:9px;margin-top:9px}
+.stage-upload button{flex:1;min-height:44px;border-radius:15px;font-weight:800;font-size:14.5px;border:1px solid rgba(255,255,255,.35)}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff}
+.btn-main{background:#fff;color:#43135f;border-color:#fff}
+
+/* ---------- PANELS ---------- */
+.panels{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.panel h2{margin:0 0 4px;font-size:18px;font-weight:900;display:flex;align-items:center;gap:10px}
+.step{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:15px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.hint{color:var(--muted);font-size:13.5px;line-height:1.55;margin:6px 0 12px}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:22px 16px;text-align:center;background:var(--panel2);transition:.2s}
+.drop.over{border-color:var(--accent);background:rgba(233,30,127,.08)}
+.drop .big{font-size:34px;line-height:1}
+.drop p{margin:8px 0 12px;color:var(--muted);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:14px;
+  border:1px solid var(--line);background:var(--panel2);font-weight:800;font-size:14.5px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:0;box-shadow:0 8px 22px rgba(233,30,127,.35)}
+.btn.cyan{background:linear-gradient(90deg,#0891b2,#2563eb);color:#fff;border:0}
+.btn.rec{background:linear-gradient(90deg,#dc2626,#e91e7f);color:#fff;border:0}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn-row .btn{flex:1;min-width:150px}
+.file-info{display:none;margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:13px 15px}
+.file-info.show{display:block}
+.file-info .name{font-weight:800;word-break:break-word}
+.meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.chip{font-size:12px;font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--muted)}
+.chip.good{color:var(--ok);border-color:var(--ok)}
+.chip.mid{color:var(--warn);border-color:var(--warn)}
+.chip.bad{color:#dc2626;border-color:#dc2626}
+.preset-row{display:flex;gap:8px;flex-wrap:wrap}
+.preset-row button{flex:1;min-width:76px;min-height:44px;border-radius:13px;border:1px solid var(--line);background:var(--panel2);font-weight:800;font-size:13.5px}
+.preset-row button.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:0}
+.slider-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+@media(max-width:560px){.slider-grid{grid-template-columns:1fr}}
+.ctl label{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;margin-top:8px}
+.ctl output{color:var(--accent);font-weight:900;font-variant-numeric:tabular-nums}
+.note{border-radius:15px;padding:12px 14px;font-size:13.5px;line-height:1.6;background:rgba(217,119,6,.1);
+  border:1px solid rgba(217,119,6,.4);margin-top:14px}
+.note b{color:var(--warn)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.field-row{grid-template-columns:1fr}}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.field input,.field textarea{width:100%;border:1px solid var(--line);border-radius:13px;background:var(--panel2);
+  padding:12px 13px;font-size:15px;min-height:46px}
+.field textarea{min-height:118px;resize:vertical;line-height:1.55}
+.results{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.result{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:11px 14px;min-height:48px;width:100%}
+.result .t{font-weight:800;font-size:14.5px}
+.result .a{color:var(--muted);font-size:12.5px;margin-top:2px}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(14,159,110,.15);color:var(--ok);margin-left:6px;vertical-align:1px}
+.tag.plain{background:rgba(217,119,6,.15);color:var(--warn)}
+.sync-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:13.5px;font-weight:700}
+.sync-row button{min-width:52px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
+.rec-status{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14.5px;margin-top:12px;min-height:24px}
+.rec-dot{width:12px;height:12px;border-radius:50%;background:#c9ccdd;flex:none}
+.recording .rec-dot{background:#dc2626;animation:pulse 1s infinite}
+.meter{height:10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),#eab308,#dc2626);transition:width .07s}
+audio{width:100%;margin-top:12px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;padding:9px 0;cursor:pointer}
+.check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--accent)}
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:#17182b;color:#fff;padding:13px 18px;border-radius:15px;font-weight:700;font-size:14px;max-width:min(92vw,520px);
+  text-align:center;opacity:0;pointer-events:none;transition:.3s;z-index:50;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
+.small{font-size:12.5px;color:var(--muted);line-height:1.55}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="layout">
+
+  <!-- ============ SÂN KHẤU 9:16 ============ -->
+  <div class="stage-col">
+    <section class="stage" id="stage" aria-label="Sân khấu karaoke">
+      <div class="stage-top">
+        <span class="live-badge"><span class="live-dot"></span>KARAOKE</span>
+        <div class="ab" role="group" aria-label="Nghe thử gốc hoặc beat">
+          <button id="abOrig" type="button">Gốc</button>
+          <button id="abBeat" type="button" class="on">Beat tách giọng</button>
+        </div>
+      </div>
+
+      <div class="disc-zone">
+        <div class="disc" aria-hidden="true"></div>
+        <canvas id="eq" width="640" height="88" aria-hidden="true"></canvas>
+      </div>
+      <h1 class="song-title" id="songTitle">Tải bài hát lên để tách giọng</h1>
+      <div class="song-sub" id="songSub">MP3 · M4A · WAV — xử lý ngay trên máy của bạn</div>
+
+      <div class="lyrics" id="lyricsBox" aria-label="Lời bài hát">
+        <div class="lyr-line placeholder">Chưa có lời — dán lời hoặc tìm lời ở mục 3</div>
+        <div class="lyr-line placeholder">Lời sẽ tự chạy theo nhạc khi hát</div>
+      </div>
+
+      <div class="strength-box">
+        <div class="strength-head"><span>Mức tách giọng ca sĩ</span><output id="strengthOut">85%</output></div>
+        <input type="range" id="strength" min="0" max="100" value="85" step="1" aria-label="Mức tách giọng ca sĩ">
+      </div>
+
+      <div class="seek-row">
+        <span class="time" id="tCur">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Tua bài hát">
+        <span class="time" id="tDur">0:00</span>
+      </div>
+      <div class="transport">
+        <button class="tbtn" id="btnRestart" type="button" aria-label="Phát lại từ đầu">⏮</button>
+        <button class="play-btn" id="btnPlay" type="button" aria-label="Phát hoặc tạm dừng">▶</button>
+        <button class="tbtn" id="btnLoop" type="button" aria-label="Lặp lại bài">🔁</button>
+      </div>
+      <div class="stage-upload">
+        <button class="btn-main" id="btnUploadStage" type="button">⬆ Tải nhạc lên</button>
+        <button class="btn-ghost" id="btnDemoStage" type="button">▶ Bài mẫu nghe thử</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ BẢNG ĐIỀU KHIỂN ============ -->
+  <div class="panels">
+
+    <section class="panel">
+      <h2><span class="step">1</span>Tải bài hát lên</h2>
+      <p class="hint">Chọn file nhạc <b>MP3 / M4A / WAV</b> (cũng nhận OGG, FLAC). File chỉ xử lý trong trình duyệt trên máy bạn, không gửi đi đâu cả.</p>
+      <div class="drop" id="drop">
+        <div class="big">🎵</div>
+        <p>Kéo thả file nhạc vào đây, hoặc</p>
+        <button class="btn primary" id="btnUpload" type="button">Chọn file nhạc</button>
+        <button class="btn" id="btnDemo" type="button">Nghe bài mẫu</button>
+      </div>
+      <input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" class="hidden">
+      <div class="file-info" id="fileInfo">
+        <div class="name" id="fileName"></div>
+        <div class="meta" id="fileMeta"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="step">2</span>Tách giọng ca sĩ</h2>
+      <p class="hint">Kéo thanh <b>mức tách</b> trên sân khấu, bấm qua lại <b>Gốc / Beat</b> để nghe so sánh. Cách tách: lấy phần nhạc hai bên (stereo) + giữ bass ở giữa, giảm dải tần giọng hát ở trung tâm.</p>
+      <div class="preset-row" id="presets">
+        <button type="button" data-v="45">Nhẹ · 45%</button>
+        <button type="button" data-v="70">Vừa · 70%</button>
+        <button type="button" data-v="85" class="on">Mạnh · 85%</button>
+        <button type="button" data-v="100">Tối đa · 100%</button>
+      </div>
+      <div class="slider-grid">
+        <div class="ctl">
+          <label>Giữ bass &amp; trống ở giữa <output id="bassOut">100%</output></label>
+          <input type="range" id="bassKeep" min="0" max="150" value="100" aria-label="Giữ bass và trống">
+        </div>
+        <div class="ctl">
+          <label>Âm lượng beat <output id="volOut">90%</output></label>
+          <input type="range" id="volume" min="0" max="120" value="90" aria-label="Âm lượng beat">
+        </div>
+      </div>
+      <div class="note"><b>Nói thật:</b> tách giọng ngay trên web <b>không sạch 100%</b> như AI chuyên dụng — giọng vang (reverb) và bè thường còn sót lại. Bài <b>stereo, giọng ca sĩ nằm chính giữa</b> tách tốt nhất; bài mono hoặc giọng lệch một bên sẽ kém. Muốn sạch hẳn, gửi file nhạc cho <b>Kit</b> tách bằng AI rồi tải beat về hát.</div>
+      <div class="btn-row">
+        <button class="btn primary" id="btnDlBeat" type="button" disabled>⬇ Tải beat karaoke (WAV)</button>
+        <button class="btn" id="btnDlVocal" type="button" disabled>⬇ Tải phần giọng đã tách</button>
+      </div>
+      <p class="small" id="exportHint">Beat tải về theo đúng mức tách, tông và tốc độ đang chỉnh.</p>
+    </section>
+
+    <section class="panel">
+      <h2><span class="step">3</span>Lời bài hát chạy theo nhạc</h2>
+      <div class="field-row">
+        <div class="field"><label for="qTitle">Tên bài</label><input id="qTitle" placeholder="Ví dụ: Nơi Này Có Anh"></div>
+        <div class="field"><label for="qArtist">Ca sĩ</label><input id="qArtist" placeholder="Ví dụ: Sơn Tùng M-TP"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn cyan" id="btnSearchLyrics" type="button">🔎 Tìm lời chạy (LRCLIB)</button>
+        <a class="btn" id="btnGoogleLyrics" href="#" target="_blank" rel="noopener">Tìm lời trên Google</a>
+      </div>
+      <div class="results" id="lyricsResults"></div>
+      <div class="field" style="margin-top:14px">
+        <label for="lyricsText">Hoặc dán lời vào đây (mỗi dòng một câu; dán cả lời có mốc giờ kiểu [00:12.50] cũng được)</label>
+        <textarea id="lyricsText" placeholder="Dán lời bài hát vào đây…"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="btnApplyLyrics" type="button">Áp dụng lời</button>
+        <button class="btn" id="btnClearLyrics" type="button">Xoá lời</button>
+      </div>
+      <div class="sync-row">
+        <span>Lời lệch giờ?</span>
+        <button type="button" id="syncMinus">−0,5s</button>
+        <span id="syncVal">0,0s</span>
+        <button type="button" id="syncPlus">+0,5s</button>
+        <span style="margin-left:8px">Cỡ chữ</span>
+        <button type="button" id="fontMinus">A−</button>
+        <button type="button" id="fontPlus">A+</button>
+      </div>
+      <p class="small">Lời thường (không mốc giờ) sẽ được chia đều theo độ dài bài — bấm vào một câu trên sân khấu để tua tới câu đó.</p>
+    </section>
+
+    <section class="panel">
+      <h2><span class="step">4</span>Chỉnh tông &amp; tốc độ</h2>
+      <div class="slider-grid">
+        <div class="ctl">
+          <label>Tông (nửa cung) <output id="pitchOut">0</output></label>
+          <input type="range" id="pitch" min="-6" max="6" step="1" value="0" aria-label="Chỉnh tông">
+        </div>
+        <div class="ctl">
+          <label>Tốc độ <output id="tempoOut">100%</output></label>
+          <input type="range" id="tempo" min="80" max="120" step="1" value="100" aria-label="Chỉnh tốc độ">
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn" id="btnResetPitch" type="button">Về tông gốc</button></div>
+      <p class="small">Giọng cao thì hạ tông −2, −3; giọng thấp thì nâng +2, +3. Chỉnh tông trên web sẽ làm nhạc nhanh/chậm theo một chút như đầu karaoke đời cũ.</p>
+    </section>
+
+    <section class="panel" id="recPanel">
+      <h2><span class="step">5</span>Thu giọng hát trộn với beat</h2>
+      <p class="hint">Đeo <b>tai nghe</b> để beat không lọt vào mic. Bấm thu, beat tự phát và giọng bạn được trộn luôn thành một bản.</p>
+      <div class="slider-grid">
+        <div class="ctl">
+          <label>Âm lượng mic <output id="micVolOut">100%</output></label>
+          <input type="range" id="micVol" min="0" max="200" value="100" aria-label="Âm lượng mic">
+        </div>
+        <div class="ctl">
+          <label>Vang (echo) cho giọng <output id="echoOut">25%</output></label>
+          <input type="range" id="echoAmt" min="0" max="80" value="25" aria-label="Độ vang giọng hát">
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="monitor"> Nghe giọng mình qua loa/tai nghe khi hát (dễ hú nếu mở loa ngoài)</label>
+      <label class="check"><input type="checkbox" id="recFromStart" checked> Thu từ đầu bài</label>
+      <div class="meter" aria-hidden="true"><i id="micMeter"></i></div>
+      <div class="rec-status"><span class="rec-dot"></span><span id="recStatus">Chưa thu</span></div>
+      <div class="btn-row">
+        <button class="btn rec" id="btnRec" type="button">● Bắt đầu thu hát</button>
+        <button class="btn" id="btnDlMix" type="button" disabled>⬇ Tải bản thu (WAV)</button>
+      </div>
+      <audio id="mixPreview" controls class="hidden"></audio>
+      <p class="small">Trình duyệt sẽ xin quyền micro. Nếu mở trong app mà mic không nhạy, mở trang bằng Safari/Chrome rồi thu.</p>
+    </section>
+
+  </div>
+</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var stage=$("stage"),toastEl=$("toast"),toastTimer=null;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add("show");clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toastEl.classList.remove("show")},3400)}
+function fmt(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+(s<10?"0":"")+s}
+
+/* ================= AUDIO CORE ================= */
+var ctx=null,graph=null,master=null,analyser=null,recDest=null;
+var buffer=null,songName="",isMono=false,source=null,playing=false,loopOn=false;
+var startCtxTime=0,startOffset=0,gen=0,seeking=false;
+var mode="beat"; /* beat | orig */
+
+function ensureCtx(){
+  if(ctx&&graph){if(ctx.state==="suspended")ctx.resume();return ctx}
+  if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+  if(ctx.state==="suspended")ctx.resume();
+  graph=buildGraph(ctx);
+  master=ctx.createGain();master.gain.value=$("volume").value/100;
+  analyser=ctx.createAnalyser();analyser.fftSize=256;analyser.smoothingTimeConstant=.78;
+  recDest=ctx.createMediaStreamDestination();
+  graph.out.connect(analyser);analyser.connect(master);
+  master.connect(ctx.destination);master.connect(recDest);
+  applySeparation();
+  return ctx;
+}
+/* Mid/Side vocal removal graph. Input -> out (stereo). */
+function buildGraph(c){
+  var input=c.createGain();
+  var splitter=c.createChannelSplitter(2);
+  input.connect(splitter);
+  function g(v){var n=c.createGain();n.gain.value=v;return n}
+  /* side = (L-R)/2 */
+  var sL=g(.5),sR=g(-.5),side=g(1);
+  splitter.connect(sL,0);splitter.connect(sR,1);sL.connect(side);sR.connect(side);
+  /* mid = (L+R)/2 */
+  var mL=g(.5),mR=g(.5),mid=g(1);
+  splitter.connect(mL,0);splitter.connect(mR,1);mL.connect(mid);mR.connect(mid);
+  /* mid split into bass / vocal band / air */
+  var lowF=c.createBiquadFilter();lowF.type="lowpass";lowF.frequency.value=170;lowF.Q.value=.6;
+  var bassGain=g(1);mid.connect(lowF);lowF.connect(bassGain);
+  var vHi=c.createBiquadFilter();vHi.type="highpass";vHi.frequency.value=170;vHi.Q.value=.6;
+  var vLo=c.createBiquadFilter();vLo.type="lowpass";vLo.frequency.value=8600;vLo.Q.value=.5;
+  var vocalGain=g(.1);mid.connect(vHi);vHi.connect(vLo);vLo.connect(vocalGain);
+  var airF=c.createBiquadFilter();airF.type="highpass";airF.frequency.value=8600;airF.Q.value=.5;
+  var airGain=g(.6);mid.connect(airF);airF.connect(airGain);
+  var midOut=g(1);bassGain.connect(midOut);vocalGain.connect(midOut);airGain.connect(midOut);
+  var merger=c.createChannelMerger(2);
+  var sideInv=g(-1);side.connect(sideInv);
+  side.connect(merger,0,0);sideInv.connect(merger,0,1);
+  midOut.connect(merger,0,0);midOut.connect(merger,0,1);
+  var comp=c.createDynamicsCompressor();
+  comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.18;
+  var out=g(1);merger.connect(comp);comp.connect(out);
+  return {input:input,out:out,vocalGain:vocalGain,airGain:airGain,bassGain:bassGain,
+          vocalTap:vocalGain,mid:mid};
+}
+function sepParams(){
+  var s=$("strength").value/100,bass=$("bassKeep").value/100;
+  if(mode==="orig")return{vocal:1,air:1,bass:1,out:1};
+  return{vocal:Math.max(.008,Math.pow(1-s,1.6)),air:1-s*.55,bass:bass,out:1+s*.4};
+}
+function applySeparation(){
+  var s=$("strength").value;
+  $("strengthOut").textContent=s+"%";
+  document.querySelectorAll("#presets button").forEach(function(b){
+    b.classList.toggle("on",+b.dataset.v===+s)});
+  if(!graph)return;
+  var p=sepParams(),t=ctx.currentTime;
+  graph.vocalGain.gain.setTargetAtTime(p.vocal,t,.03);
+  graph.airGain.gain.setTargetAtTime(p.air,t,.03);
+  graph.bassGain.gain.setTargetAtTime(p.bass,t,.03);
+  graph.out.gain.setTargetAtTime(p.out,t,.03);
+}
+function rate(){return ($("tempo").value/100)*Math.pow(2,$("pitch").value/12)}
+function duration(){return buffer?buffer.duration:0}
+function position(){
+  if(!buffer)return 0;
+  if(!playing)return Math.min(startOffset,duration());
+  var p=startOffset+(ctx.currentTime-startCtxTime)*rate();
+  return Math.min(p,duration());
+}
+function startSource(offset){
+  ensureCtx();
+  stopSource();
+  var myGen=++gen;
+  source=ctx.createBufferSource();source.buffer=buffer;source.playbackRate.value=rate();
+  source.connect(graph.input);
+  source.onended=function(){
+    if(myGen!==gen)return;
+    if(loopOn){startOffset=0;startSource(0);return}
+    playing=false;startOffset=duration();updatePlayUI();
+    if(recording)stopRecording();
+  };
+  startOffset=offset;startCtxTime=ctx.currentTime;
+  source.start(0,offset);
+  playing=true;updatePlayUI();
+}
+function stopSource(){
+  if(source){gen++;try{source.onended=null;source.stop()}catch(e){}try{source.disconnect()}catch(e){}source=null}
+}
+function pause(){
+  if(!playing)return;
+  startOffset=position();stopSource();playing=false;updatePlayUI();
+}
+function play(){
+  if(!buffer){toast("Tải nhạc lên hoặc bấm Bài mẫu trước nhé");return}
+  ensureCtx();
+  var off=startOffset>=duration()-.05?0:startOffset;
+  startSource(off);
+}
+function seekTo(t){
+  if(!buffer)return;
+  t=Math.max(0,Math.min(t,duration()-.05));
+  if(playing)startSource(t);else{startOffset=t;updateProgress()}
+}
+function updatePlayUI(){
+  $("btnPlay").textContent=playing?"⏸":"▶";
+  stage.classList.toggle("playing",playing);
+}
+
+/* ================= LOAD SONG ================= */
+function setSong(buf,name,metaExtra){
+  pause();stopSource();playing=false;startOffset=0;
+  buffer=buf;songName=name;
+  $("songTitle").textContent=name;
+  $("tDur").textContent=fmt(buf.duration);
+  $("btnDlBeat").disabled=false;$("btnDlVocal").disabled=false;
+  var meta=metaExtra||[];
+  meta.push(fmt(buf.duration));
+  var suit=suitability(buf);
+  $("fileName").textContent=name;
+  var metaBox=$("fileMeta");metaBox.innerHTML="";
+  meta.forEach(function(m){var c=document.createElement("span");c.className="chip";c.textContent=m;metaBox.appendChild(c)});
+  var sc=document.createElement("span");sc.className="chip "+suit.cls;sc.textContent=suit.label;metaBox.appendChild(sc);
+  $("fileInfo").classList.add("show");
+  $("songSub").textContent=suit.short+" · kéo thanh tách giọng rồi bấm phát";
+  if(lyricsPlainPending)assignPlainTimes();
+  updateProgress();updatePlayUI();
+}
+function suitability(buf){
+  if(isMono)return{cls:"bad",label:"Mono — tách sẽ kém",short:"Bài mono, tách giọng kém"};
+  var L=buf.getChannelData(0),R=buf.getChannelData(1),n=L.length;
+  var sr=buf.sampleRate,alpha=(2*Math.PI*250)/(sr+2*Math.PI*250);
+  var midE=0,sideE=0,blocks=160,blen=2048;
+  for(var b=0;b<blocks;b++){
+    var start=Math.floor((n-blen)*b/Math.max(1,blocks-1));
+    var lpM=0,lpS=0;
+    for(var i=start;i<start+blen&&i<n;i++){
+      var m=(L[i]+R[i])/2,sd=(L[i]-R[i])/2;
+      lpM+=alpha*(m-lpM);lpS+=alpha*(sd-lpS);
+      var hm=m-lpM,hs=sd-lpS;
+      midE+=hm*hm;sideE+=hs*hs;
+    }
+  }
+  var ratio=sideE/Math.max(1e-12,midE+sideE);
+  if(ratio>.26)return{cls:"good",label:"Stereo tốt — tách ngon",short:"Stereo tốt, tách ngon"};
+  if(ratio>.13)return{cls:"mid",label:"Stereo vừa — tách được",short:"Stereo vừa, tách được"};
+  return{cls:"bad",label:"Ít stereo — giọng khó tách",short:"Ít stereo, khó tách sạch"};
+}
+function loadFile(file){
+  if(!file)return;
+  ensureCtx();
+  toast("Đang đọc file nhạc…");
+  file.arrayBuffer().then(function(ab){
+    return ctx.decodeAudioData(ab);
+  }).then(function(buf){
+    isMono=buf.numberOfChannels<2;
+    if(isMono){
+      var st=ctx.createBuffer(2,buf.length,buf.sampleRate);
+      st.getChannelData(0).set(buf.getChannelData(0));
+      st.getChannelData(1).set(buf.getChannelData(0));
+      buf=st;
+    }
+    var clean=file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim();
+    if(!$("qTitle").value)$("qTitle").value=clean;
+    setSong(buf,clean,[(file.size/1048576).toFixed(1).replace(".",",")+" MB",
+      isMono?"Mono":"Stereo",Math.round(buf.sampleRate/100)/10+" kHz"]);
+    toast("Đã tải xong — bấm phát và kéo thanh tách giọng");
+  }).catch(function(){
+    toast("Không đọc được file này. Thử MP3/M4A/WAV khác nhé");
+  });
+}
+/* Demo song: centre "vocal" melody + panned instruments, so separation is audible */
+function makeDemo(){
+  toast("Đang tạo bài mẫu…");
+  try{ensureCtx()}catch(e){toast("Trình duyệt không mở được âm thanh: "+e.message);return}
+  var sr=22050,dur=16;
+  var oc=new OfflineAudioContext(2,sr*dur,sr);
+  var masterG=oc.createGain();masterG.gain.value=.9;
+  var comp=oc.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=5;
+  masterG.connect(comp);comp.connect(oc.destination);
+  function tone(freq,t0,d,gain,pan,type){
+    var o=oc.createOscillator();o.type=type||"sine";o.frequency.value=freq;
+    var g=oc.createGain();
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(gain,t0+.06);
+    g.gain.setValueAtTime(gain,Math.max(t0+.06,t0+d-.12));
+    g.gain.linearRampToValueAtTime(0,t0+d);
+    var p=oc.createStereoPanner();p.pan.value=pan;
+    o.connect(g);g.connect(p);p.connect(masterG);
+    o.start(t0);o.stop(t0+d+.05);
+  }
+  var noiseBuf=oc.createBuffer(1,sr*.1,sr),nd=noiseBuf.getChannelData(0),x=7;
+  for(var i=0;i<nd.length;i++){x=(x*1103515245+12345)&0x7fffffff;nd[i]=x/0x40000000-1}
+  function hat(t0,pan){
+    var src=oc.createBufferSource();src.buffer=noiseBuf;
+    var hp=oc.createBiquadFilter();hp.type="highpass";hp.frequency.value=6500;
+    var g=oc.createGain();g.gain.setValueAtTime(.16,t0);
+    g.gain.exponentialRampToValueAtTime(.001,t0+.06);
+    var p=oc.createStereoPanner();p.pan.value=pan;
+    src.connect(hp);hp.connect(g);g.connect(p);p.connect(masterG);
+    src.start(t0);src.stop(t0+.08);
+  }
+  var chords=[[220,261.63,329.63],[174.61,220,261.63],[130.81,164.81,196],[196,246.94,293.66]];
+  var bassN=[110,87.31,65.41,98];
+  var melody=[440,523.25,659.25,523.25,587.33,523.25,440,392,440,523.25,659.25,783.99,659.25,587.33,523.25,440];
+  for(var bar=0;bar<4;bar++){
+    var bt=bar*4,ch=chords[bar%4];
+    tone(ch[0],bt,4.05,.13,-.9);tone(ch[1],bt,4.05,.11,.9);tone(ch[2],bt,4.05,.13,-.55);
+    tone(ch[0]*2,bt,4.05,.05,.85);tone(ch[2]*2,bt,4.05,.05,-.85);
+    for(var b=0;b<8;b++){
+      tone(bassN[bar%4],bt+b*.5,.46,.30,0);
+      if(b%2===0)tone(58,bt+b*.5,.22,.5,0);
+      hat(bt+b*.5+.25,b%2?.85:-.85);
+      tone(ch[b%3]*2,bt+b*.5,.4,.10,b%2?.9:-.9,"triangle");
+    }
+  }
+  melody.forEach(function(f,i){
+    if(!f)return;
+    tone(f,i,.94,.17,0,"sawtooth");
+    tone(f*2,i,.94,.07,0);
+  });
+  oc.startRendering().then(function(buf){
+    isMono=false;
+    $("qTitle").value="Bài mẫu tách giọng";
+    setSong(buf,"Bài mẫu — giọng ở giữa, nhạc hai bên",["Bài mẫu","Stereo"]);
+    setLyrics([
+      {t:0,text:"(Bài mẫu) Giọng hát nằm chính giữa"},
+      {t:2,text:"Kéo thanh tách giọng lên cao"},
+      {t:4,text:"Giọng sẽ nhỏ dần, nhạc còn lại"},
+      {t:6,text:"Bấm Gốc / Beat để nghe so sánh"},
+      {t:8,text:"Bass và trống vẫn giữ ở giữa"},
+      {t:10,text:"Đàn và hi-hat ở hai bên tai"},
+      {t:12,text:"Bài thật stereo cũng tách như vậy"},
+      {t:14,text:"Giờ tải bài của bạn lên hát thôi"}
+    ],true);
+    play();
+    toast("Bài mẫu đang phát — kéo thanh tách giọng nghe thử");
+  }).catch(function(){toast("Không tạo được bài mẫu, tải file nhạc lên nhé")});
+}
+
+/* ================= EXPORT WAV ================= */
+function encodeWAV(buf){
+  var nCh=2,len=buf.length,sr=buf.sampleRate;
+  var bytes=44+len*nCh*2,ab=new ArrayBuffer(bytes),v=new DataView(ab);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))}
+  ws(0,"RIFF");v.setUint32(4,bytes-8,true);ws(8,"WAVEfmt ");v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,nCh,true);v.setUint32(24,sr,true);
+  v.setUint32(28,sr*nCh*2,true);v.setUint16(32,nCh*2,true);v.setUint16(34,16,true);
+  ws(36,"data");v.setUint32(40,len*nCh*2,true);
+  var L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L,o=44;
+  for(var i=0;i<len;i++){
+    var a=Math.max(-1,Math.min(1,L[i])),b=Math.max(-1,Math.min(1,R[i]));
+    v.setInt16(o,a<0?a*32768:a*32767,true);v.setInt16(o+2,b<0?b*32768:b*32767,true);o+=4;
+  }
+  return new Blob([ab],{type:"audio/wav"});
+}
+function download(blob,name){
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+function safeName(s){return (s||"karaoke").replace(/[\\/:*?"<>|]/g,"").trim()||"karaoke"}
+function renderExport(vocalOnly,btn){
+  if(!buffer)return;
+  var old=btn.textContent;btn.disabled=true;btn.textContent="Đang tách & xuất file…";
+  var r=rate(),sr=buffer.sampleRate;
+  var oc=new OfflineAudioContext(2,Math.ceil(buffer.duration/r*sr),sr);
+  var g=buildGraph(oc),p=sepParams();
+  if(mode==="orig"&&!vocalOnly){p={vocal:Math.max(.008,Math.pow(1-$("strength").value/100,1.6)),
+    air:1-$("strength").value/100*.55,bass:$("bassKeep").value/100,out:1+$("strength").value/100*.4}}
+  g.vocalGain.gain.value=p.vocal;g.airGain.gain.value=p.air;
+  g.bassGain.gain.value=p.bass;g.out.gain.value=p.out;
+  if(vocalOnly){
+    /* vocal stem = centre vocal band only, both ears */
+    var merger=oc.createChannelMerger(2),boost=oc.createGain();boost.gain.value=1.6;
+    g.vocalTap.disconnect();g.vocalTap.connect(boost);
+    boost.connect(merger,0,0);boost.connect(merger,0,1);merger.connect(oc.destination);
+    g.vocalGain.gain.value=1;
+  }else{
+    g.out.connect(oc.destination);
+  }
+  var src=oc.createBufferSource();src.buffer=buffer;src.playbackRate.value=r;
+  src.connect(g.input);src.start();
+  oc.startRendering().then(function(rendered){
+    download(encodeWAV(rendered),
+      safeName(songName)+(vocalOnly?" - giong ca si.wav":" - beat karaoke.wav"));
+    toast(vocalOnly?"Đã tải phần giọng ca sĩ":"Đã tải beat karaoke — hát thôi!");
+  }).catch(function(){toast("Xuất file lỗi, thử lại nhé")})
+  .then(function(){btn.disabled=false;btn.textContent=old});
+}
+
+/* ================= LYRICS ================= */
+var lyrics=[],lyricsPlainPending=false,lyricOffset=0,curLine=-1,lyrFont=20;
+function setLyrics(lines,synced){
+  lyrics=lines;curLine=-1;lyricsPlainPending=!synced;
+  if(!synced)assignPlainTimes();
+  renderLyrics();
+}
+function assignPlainTimes(){
+  if(!buffer||!lyrics.length)return;
+  var d=duration(),start=d*.04,end=d*.96;
+  lyrics.forEach(function(l,i){l.t=lyrics.length<2?start:start+(end-start)*i/(lyrics.length-1)});
+  lyricsPlainPending=false;
+}
+function renderLyrics(){
+  var box=$("lyricsBox");box.innerHTML="";
+  if(!lyrics.length){
+    box.innerHTML='<div class="lyr-line placeholder">Chưa có lời — dán lời hoặc tìm lời ở mục 3</div>'+
+                  '<div class="lyr-line placeholder">Lời sẽ tự chạy theo nhạc khi hát</div>';
+    return;
+  }
+  lyrics.forEach(function(l,i){
+    var d=document.createElement("div");d.className="lyr-line";d.textContent=l.text;d.dataset.i=i;
+    d.addEventListener("click",function(){seekTo(l.t-lyricOffset);if(!playing)play()});
+    box.appendChild(d);
+  });
+}
+function updateLyrics(pos){
+  if(!lyrics.length)return;
+  var t=pos+lyricOffset,idx=-1;
+  for(var i=0;i<lyrics.length;i++){if(lyrics[i].t<=t)idx=i;else break}
+  if(idx===curLine)return;
+  curLine=idx;
+  var box=$("lyricsBox"),kids=box.children;
+  for(var j=0;j<kids.length;j++){
+    kids[j].classList.toggle("current",j===idx);
+    kids[j].classList.toggle("near",Math.abs(j-idx)===1);
+  }
+  if(idx>=0&&kids[idx]){
+    var el=kids[idx];
+    box.scrollTo({top:el.offsetTop-box.clientHeight/2+el.clientHeight/2,behavior:"smooth"});
+  }
+}
+function parseLyricsText(text){
+  var lines=[],lrc=/\[(\d{1,2}):(\d{1,2}(?:\.\d+)?)\]/g,hasLrc=false;
+  text.split(/\r?\n/).forEach(function(raw){
+    var times=[],m;lrc.lastIndex=0;
+    while((m=lrc.exec(raw))!==null){times.push(+m[1]*60+parseFloat(m[2]));hasLrc=true}
+    var txt=raw.replace(/\[[^\]]*\]/g,"").trim();
+    if(!txt)return;
+    if(times.length)times.forEach(function(t){lines.push({t:t,text:txt})});
+    else lines.push({t:0,text:txt});
+  });
+  if(hasLrc){lines.sort(function(a,b){return a.t-b.t});return{lines:lines,synced:true}}
+  return{lines:lines,synced:false};
+}
+function searchLyrics(){
+  var title=$("qTitle").value.trim(),artist=$("qArtist").value.trim();
+  if(!title&&!artist){toast("Nhập tên bài trước đã nhé");$("qTitle").focus();return}
+  var box=$("lyricsResults");
+  box.innerHTML='<p class="small">Đang tìm lời…</p>';
+  var q=encodeURIComponent((title+" "+artist).trim());
+  fetch("https://lrclib.net/api/search?q="+q)
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(data){
+      if(!data||!data.length){
+        box.innerHTML='<p class="small">Không tìm thấy lời trên LRCLIB. Thử bớt tên ca sĩ, hoặc tìm Google rồi dán lời vào ô dưới.</p>';
+        return;
+      }
+      var d=duration();
+      data.sort(function(a,b){
+        var sa=(a.syncedLyrics?0:2)+(d&&Math.abs(a.duration-d)<4?0:1);
+        var sb=(b.syncedLyrics?0:2)+(d&&Math.abs(b.duration-d)<4?0:1);
+        return sa-sb;
+      });
+      box.innerHTML="";
+      data.slice(0,8).forEach(function(item){
+        var b=document.createElement("button");b.type="button";b.className="result";
+        var tag=item.syncedLyrics?'<span class="tag">Lời chạy theo giờ</span>'
+                                 :'<span class="tag plain">Lời thường</span>';
+        b.innerHTML='<div class="t"></div><div class="a"></div>';
+        b.querySelector(".t").textContent=(item.trackName||title);
+        b.querySelector(".t").insertAdjacentHTML("beforeend",tag);
+        b.querySelector(".a").textContent=(item.artistName||"")+
+          (item.albumName?" · "+item.albumName:"")+" · "+fmt(item.duration||0);
+        b.addEventListener("click",function(){
+          var parsed=parseLyricsText(item.syncedLyrics||item.plainLyrics||"");
+          if(!parsed.lines.length){toast("Bản lời này trống, chọn bản khác nhé");return}
+          setLyrics(parsed.lines,parsed.synced);
+          $("lyricsText").value=item.syncedLyrics||item.plainLyrics||"";
+          toast(parsed.synced?"Đã lấy lời chạy theo giờ — bấm phát hát thôi":"Đã lấy lời thường, sẽ chia đều theo bài");
+          stage.scrollIntoView({behavior:"smooth",block:"start"});
+        });
+        box.appendChild(b);
+      });
+    })
+    .catch(function(){
+      box.innerHTML='<p class="small">Không nối được kho lời. Kiểm tra mạng, hoặc tìm Google rồi dán lời vào ô dưới.</p>';
+    });
+}
+
+/* ================= RECORDING ================= */
+var micStream=null,micNodes=null,recorder=null,recChunks=[],recording=false,recStartAt=0,mixBlob=null;
+function ensureMic(){
+  ensureCtx();
+  if(micStream)return Promise.resolve();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+    return Promise.reject(new Error("no-mic-api"));
+  return navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+    .catch(function(){return navigator.mediaDevices.getUserMedia({audio:true})})
+    .then(function(stream){
+      micStream=stream;
+      var src=ctx.createMediaStreamSource(stream);
+      var micGain=ctx.createGain();micGain.gain.value=$("micVol").value/100;
+      var micAnalyser=ctx.createAnalyser();micAnalyser.fftSize=512;
+      /* echo */
+      var delay=ctx.createDelay(1);delay.delayTime.value=.16;
+      var fb=ctx.createGain();fb.gain.value=.32;
+      var wet=ctx.createGain();wet.gain.value=$("echoAmt").value/100;
+      src.connect(micGain);micGain.connect(micAnalyser);
+      micGain.connect(delay);delay.connect(fb);fb.connect(delay);delay.connect(wet);
+      var monitorGain=ctx.createGain();monitorGain.gain.value=$("monitor").checked?1:0;
+      micGain.connect(monitorGain);wet.connect(monitorGain);monitorGain.connect(master);
+      micGain.connect(recDest);wet.connect(recDest);
+      micNodes={gain:micGain,wet:wet,monitor:monitorGain,analyser:micAnalyser};
+    });
+}
+function startRecording(){
+  if(!buffer){toast("Tải nhạc lên trước rồi mới thu hát được");return}
+  ensureMic().then(function(){
+    recChunks=[];
+    var mime="";
+    ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].forEach(function(m){
+      if(!mime&&window.MediaRecorder&&MediaRecorder.isTypeSupported(m))mime=m});
+    recorder=new MediaRecorder(recDest.stream,mime?{mimeType:mime}:undefined);
+    recorder.ondataavailable=function(e){if(e.data.size)recChunks.push(e.data)};
+    recorder.onstop=finishRecording;
+    recorder.start(250);
+    recording=true;recStartAt=Date.now();
+    $("recPanel").classList.add("recording");
+    $("btnRec").textContent="■ Dừng thu";
+    if($("recFromStart").checked)startSource(0);
+    else if(!playing)play();
+    toast("Đang thu — hát đi nào! 🎤");
+  }).catch(function(){
+    toast("Không mở được micro. Cho phép quyền mic, hoặc mở trang bằng Safari/Chrome");
+  });
+}
+function stopRecording(){
+  if(recorder&&recording){recording=false;try{recorder.stop()}catch(e){}}
+  $("recPanel").classList.remove("recording");
+  $("btnRec").textContent="● Bắt đầu thu hát";
+}
+function finishRecording(){
+  var blob=new Blob(recChunks,{type:recorder&&recorder.mimeType||"audio/webm"});
+  $("recStatus").textContent="Đang xử lý bản thu…";
+  blob.arrayBuffer().then(function(ab){return ctx.decodeAudioData(ab)})
+    .then(function(buf){
+      mixBlob=encodeWAV(buf);
+      var url=URL.createObjectURL(mixBlob);
+      var audio=$("mixPreview");audio.src=url;audio.classList.remove("hidden");
+      $("btnDlMix").disabled=false;
+      $("recStatus").textContent="Thu xong "+fmt(buf.duration)+" — nghe lại hoặc tải về";
+      toast("Thu xong! Nghe lại bản mix ở mục 5");
+    })
+    .catch(function(){
+      mixBlob=blob;
+      var audio=$("mixPreview");audio.src=URL.createObjectURL(blob);audio.classList.remove("hidden");
+      $("btnDlMix").disabled=false;
+      $("recStatus").textContent="Thu xong — nghe lại hoặc tải về";
+    });
+}
+
+/* ================= UI WIRING ================= */
+$("btnUpload").addEventListener("click",function(){$("fileInput").click()});
+$("btnUploadStage").addEventListener("click",function(){$("fileInput").click()});
+$("fileInput").addEventListener("change",function(e){loadFile(e.target.files[0]);e.target.value=""});
+var drop=$("drop");
+["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over")})});
+["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over")})});
+drop.addEventListener("drop",function(e){loadFile(e.dataTransfer.files[0])});
+$("btnDemo").addEventListener("click",makeDemo);
+$("btnDemoStage").addEventListener("click",makeDemo);
+$("btnPlay").addEventListener("click",function(){playing?pause():play()});
+$("btnRestart").addEventListener("click",function(){seekTo(0);if(buffer&&!playing)play()});
+$("btnLoop").addEventListener("click",function(){
+  loopOn=!loopOn;$("btnLoop").classList.toggle("on",loopOn);
+  toast(loopOn?"Đã bật lặp bài":"Đã tắt lặp bài")});
+$("seek").addEventListener("input",function(){
+  seeking=true;
+  if(buffer)$("tCur").textContent=fmt(duration()*this.value/1000);
+});
+$("seek").addEventListener("change",function(){
+  seeking=false;seekTo(duration()*this.value/1000);
+});
+function setMode(m){
+  mode=m;
+  $("abOrig").classList.toggle("on",m==="orig");
+  $("abBeat").classList.toggle("on",m==="beat");
+  ensureCtx();applySeparation();
+}
+$("abOrig").addEventListener("click",function(){setMode("orig")});
+$("abBeat").addEventListener("click",function(){setMode("beat")});
+$("strength").addEventListener("input",function(){
+  if(mode!=="beat")setMode("beat");else{ensureCtx();applySeparation()}
+});
+document.querySelectorAll("#presets button").forEach(function(b){
+  b.addEventListener("click",function(){$("strength").value=b.dataset.v;
+    if(mode!=="beat")setMode("beat");else{ensureCtx();applySeparation()}});
+});
+$("bassKeep").addEventListener("input",function(){
+  $("bassOut").textContent=this.value+"%";if(ctx)applySeparation()});
+$("volume").addEventListener("input",function(){
+  $("volOut").textContent=this.value+"%";
+  if(master)master.gain.setTargetAtTime(this.value/100,ctx.currentTime,.03)});
+function pitchTempoChanged(){
+  var p=+$("pitch").value;
+  $("pitchOut").textContent=(p>0?"+":"")+p;
+  $("tempoOut").textContent=$("tempo").value+"%";
+  if(playing&&source){
+    startOffset=position();startCtxTime=ctx.currentTime;
+    source.playbackRate.setTargetAtTime(rate(),ctx.currentTime,.03);
+  }
+}
+$("pitch").addEventListener("input",pitchTempoChanged);
+$("tempo").addEventListener("input",pitchTempoChanged);
+$("btnResetPitch").addEventListener("click",function(){
+  $("pitch").value=0;$("tempo").value=100;pitchTempoChanged()});
+$("btnDlBeat").addEventListener("click",function(){renderExport(false,this)});
+$("btnDlVocal").addEventListener("click",function(){renderExport(true,this)});
+$("btnSearchLyrics").addEventListener("click",searchLyrics);
+function googleHref(){
+  var q=($("qTitle").value.trim()+" "+$("qArtist").value.trim()+" lời bài hát").trim();
+  $("btnGoogleLyrics").href="https://www.google.com/search?q="+encodeURIComponent(q);
+}
+$("qTitle").addEventListener("input",googleHref);
+$("qArtist").addEventListener("input",googleHref);
+googleHref();
+$("btnApplyLyrics").addEventListener("click",function(){
+  var parsed=parseLyricsText($("lyricsText").value);
+  if(!parsed.lines.length){toast("Dán lời vào ô trước đã nhé");return}
+  setLyrics(parsed.lines,parsed.synced);
+  toast(parsed.synced?"Đã áp dụng lời có mốc giờ":"Đã áp dụng lời, chia đều theo bài hát");
+  stage.scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("btnClearLyrics").addEventListener("click",function(){
+  lyrics=[];curLine=-1;$("lyricsText").value="";renderLyrics()});
+function syncLabel(){$("syncVal").textContent=lyricOffset.toFixed(1).replace(".",",")+"s"}
+$("syncMinus").addEventListener("click",function(){lyricOffset-=.5;syncLabel();curLine=-2});
+$("syncPlus").addEventListener("click",function(){lyricOffset+=.5;syncLabel();curLine=-2});
+$("fontMinus").addEventListener("click",function(){
+  lyrFont=Math.max(15,lyrFont-2);$("lyricsBox").style.setProperty("--lyr-size",lyrFont+"px")});
+$("fontPlus").addEventListener("click",function(){
+  lyrFont=Math.min(30,lyrFont+2);$("lyricsBox").style.setProperty("--lyr-size",lyrFont+"px")});
+$("btnRec").addEventListener("click",function(){recording?stopRecording():startRecording()});
+$("btnDlMix").addEventListener("click",function(){
+  if(mixBlob)download(mixBlob,safeName(songName)+" - ban thu hat.wav")});
+$("micVol").addEventListener("input",function(){
+  $("micVolOut").textContent=this.value+"%";
+  if(micNodes)micNodes.gain.gain.setTargetAtTime(this.value/100,ctx.currentTime,.03)});
+$("echoAmt").addEventListener("input",function(){
+  $("echoOut").textContent=this.value+"%";
+  if(micNodes)micNodes.wet.gain.setTargetAtTime(this.value/100,ctx.currentTime,.03)});
+$("monitor").addEventListener("change",function(){
+  if(micNodes)micNodes.monitor.gain.setTargetAtTime(this.checked?1:0,ctx.currentTime,.03)});
+document.addEventListener("keydown",function(e){
+  if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.code==="Space"){e.preventDefault();playing?pause():play()}
+});
+
+/* ================= RENDER LOOP ================= */
+var eq=$("eq"),eqCtx=eq.getContext("2d"),freqData=new Uint8Array(128),micData=new Uint8Array(256);
+function updateProgress(){
+  var pos=position(),d=duration();
+  $("tCur").textContent=fmt(pos);
+  if(!seeking)$("seek").value=d?Math.round(pos/d*1000):0;
+  updateLyrics(pos);
+}
+function drawEq(){
+  var w=eq.width,h=eq.height;eqCtx.clearRect(0,0,w,h);
+  var bars=36,bw=w/bars;
+  if(analyser&&playing)analyser.getByteFrequencyData(freqData);
+  for(var i=0;i<bars;i++){
+    var v=playing?freqData[Math.floor(Math.pow(i/bars,1.6)*90)+2]/255:(.10+.08*Math.sin(Date.now()/480+i*.7));
+    var bh=Math.max(4,v*h*.95);
+    var grad=eqCtx.createLinearGradient(0,h-bh,0,h);
+    grad.addColorStop(0,"#22d3ee");grad.addColorStop(.55,"#a855f7");grad.addColorStop(1,"#ff2e88");
+    eqCtx.fillStyle=grad;
+    if(eqCtx.roundRect){eqCtx.beginPath();eqCtx.roundRect(i*bw+3,h-bh,bw-6,bh,4);eqCtx.fill()}
+    else eqCtx.fillRect(i*bw+3,h-bh,bw-6,bh);
+  }
+}
+function loop(){
+  updateProgress();drawEq();
+  if(recording){
+    var s=Math.floor((Date.now()-recStartAt)/1000);
+    $("recStatus").textContent="Đang thu… "+fmt(s);
+  }
+  if(micNodes){
+    micNodes.analyser.getByteTimeDomainData(micData);
+    var peak=0;for(var i=0;i<micData.length;i++)peak=Math.max(peak,Math.abs(micData[i]-128)/128);
+    $("micMeter").style.width=Math.min(100,peak*140)+"%";
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
