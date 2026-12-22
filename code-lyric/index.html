@@ -117,6 +117,24 @@
       color:var(--muted);
       white-space:nowrap;
     }
+    .audio-bar{
+      width:min(100%,440px);
+      margin:10px auto 0;
+      display:flex;align-items:center;gap:10px;
+      padding:9px 12px;
+      border:1px solid var(--line);
+      border-radius:13px;
+      background:rgba(11,15,26,.88);
+      font-size:13px;color:var(--muted);line-height:1.45;
+    }
+    .audio-bar .dot{
+      flex:0 0 auto;width:9px;height:9px;border-radius:99px;
+      background:var(--amber);box-shadow:0 0 10px rgba(255,194,75,.7);
+    }
+    .audio-bar.ready .dot{background:var(--mint);box-shadow:0 0 10px rgba(66,232,181,.8)}
+    .audio-bar .audio-label{flex:1;min-width:0}
+    .audio-bar .audio-label b{color:var(--text)}
+    .audio-bar input[type="range"]{width:84px;flex:0 0 auto;height:28px}
     input[type="range"]{
       width:100%;
       accent-color:var(--red);
@@ -416,6 +434,13 @@
         <div class="time" id="timeLabel">0:00 / 0:21</div>
       </div>
 
+      <div class="audio-bar" id="audioBar">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="audio-label" id="audioLabel">Đang tự lấy nhạc online cho bài mẫu…</span>
+        <span aria-hidden="true">🔊</span>
+        <input id="volume" type="range" min="0" max="100" value="100" aria-label="Âm lượng nhạc" />
+      </div>
+
       <div class="export-box">
         <div class="export-row">
           <button class="btn primary" id="exportBtn" type="button">Xuất video kèm nhạc</button>
@@ -444,7 +469,7 @@
     <section class="controls">
       <div class="intro">
         <h1>Tạo video <span class="code">code-lyric</span> từ bài hát của bạn</h1>
-        <p>Tải file nhạc hoặc dán link, app tự tìm lời có thời gian từ LRCLIB rồi biến từng câu hát thành một dòng code gõ theo nhạc. Không tìm thấy lời thì dán lời thủ công, app sẽ chia đều theo đoạn nhạc.</p>
+        <p>Nhập tên bài, app tự lấy nhạc online (bản nghe 30 giây từ Apple Music) để phát kèm khi xem trước và ghép vào video xuất ra, đồng thời tự tìm lời từ LRCLIB. Muốn dùng bản full của bài thì tải file nhạc lên thay thế.</p>
       </div>
 
       <section class="panel" aria-labelledby="musicTitle">
@@ -460,14 +485,14 @@
           <input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" />
           <strong>Chọn hoặc kéo thả file nhạc vào đây</strong>
           <span>MP3 · M4A · WAV · OGG · FLAC</span>
-          <span class="file-name" id="fileName">Chưa có file nhạc — vẫn xem trước được bằng mẫu Calvin</span>
+          <span class="file-name" id="fileName">Không bắt buộc: app tự lấy nhạc online, file chỉ là dự phòng bản full</span>
         </label>
 
         <div class="link-row">
           <input id="musicLink" type="url" inputmode="url" placeholder="Dán link MP3/M4A/WAV trực tiếp, YouTube, Spotify…" aria-label="Link nhạc" />
           <button class="btn" id="loadLinkBtn" type="button">Tải từ link</button>
         </div>
-        <p class="hint" style="margin:9px 0 0">Link file nhạc trực tiếp sẽ phát và ghép vào video. Link YouTube/Spotify/Apple Music dùng để nhận diện bài và lấy lời; để xuất có tiếng, hãy tải thêm file nhạc của bài đó.</p>
+        <p class="hint" style="margin:9px 0 0">Dán link YouTube/Spotify/Apple Music: app nhận diện bài, tự lấy lời và tự lấy nhạc online phát kèm + ghép vào video. Link file MP3/M4A trực tiếp cũng dùng được.</p>
 
         <div class="grid two" style="margin-top:14px">
           <div class="field">
@@ -481,7 +506,8 @@
         </div>
 
         <div class="actions">
-          <button class="btn primary" id="searchLyricsBtn" type="button">Tự tìm lời bài hát</button>
+          <button class="btn primary" id="searchLyricsBtn" type="button">Tự tìm lời + nhạc online</button>
+          <button class="btn" id="onlineBtn" type="button">🎵 Lấy nhạc online</button>
           <button class="btn" id="sampleBtn" type="button">Dùng mẫu Calvin</button>
         </div>
         <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -619,6 +645,7 @@
       var $ = function(id){ return document.getElementById(id); };
       var els = {
         stage: $("stage"), playBtn: $("playBtn"), restartBtn: $("restartBtn"), seek: $("seek"), timeLabel: $("timeLabel"),
+        audioBar: $("audioBar"), audioLabel: $("audioLabel"), volume: $("volume"), onlineBtn: $("onlineBtn"),
         exportBtn: $("exportBtn"), resolution: $("resolution"), progressWrap: $("progressWrap"), progressBar: $("progressBar"),
         progressText: $("progressText"), cancelExportBtn: $("cancelExportBtn"), resultBox: $("resultBox"),
         resultVideo: $("resultVideo"), resultText: $("resultText"), downloadLink: $("downloadLink"),
@@ -660,6 +687,11 @@
         entries: [],
         hasTimestamps: false,
         audioLoaded: false,
+        audioSource: "",
+        audioPreview: false,
+        onlineKey: "",
+        onlineLoading: false,
+        onlineSeq: 0,
         audioName: "",
         audioObjectUrl: "",
         audioCanExport: false,
@@ -721,6 +753,21 @@
         }
         els.status.className = "status show" + (type ? " " + type : "");
         els.status.textContent = message;
+      }
+      function updateAudioBar(){
+        var ready = state.audioLoaded;
+        els.audioBar.className = "audio-bar" + (ready ? " ready" : "");
+        if(state.onlineLoading){
+          els.audioLabel.innerHTML = "Đang lấy <b>nhạc online</b> cho bài này…";
+        }else if(ready && state.audioSource === "online"){
+          els.audioLabel.innerHTML = "🎵 Nhạc online đã sẵn sàng — bấm <b>▶</b> là phát kèm lời, xuất video có ghép tiếng.";
+        }else if(ready && state.audioCanExport){
+          els.audioLabel.innerHTML = "🎵 Đã có nhạc — bấm <b>▶</b> là phát kèm lời, xuất video có ghép tiếng.";
+        }else if(ready){
+          els.audioLabel.innerHTML = "🎵 Nhạc phát kèm khi xem trước được, nhưng nguồn này không cho ghép tiếng vào video xuất.";
+        }else{
+          els.audioLabel.innerHTML = "Chưa có nhạc — bấm <b>▶</b> hoặc <b>🎵 Lấy nhạc online</b>, app tự tìm theo tên bài.";
+        }
       }
       function segment(){
         var start = Math.max(0,num(els.startAt.value,0));
@@ -829,7 +876,17 @@
         var i;
         if(!entries.length) return [];
 
-        if(state.hasTimestamps){
+        var previewMode = state.audioLoaded && state.audioPreview;
+        if(previewMode && entries.length > 1){
+          // Nhạc online là bản nghe 30s không rõ mốc bắt đầu trong bài gốc,
+          // nên lấy một cửa sổ dòng từ dòng đã chọn và chia đều theo đoạn.
+          var startIdx = clamp(parseInt(els.fromLine.value || "0",10) || 0,0,entries.length-1);
+          var perLine = Math.max(0.8,num(els.secondsPerLine.value,1.6));
+          var count = clamp(Math.round(Math.max(1,seg.duration-2.15)/perLine),1,entries.length-startIdx);
+          entries = entries.slice(startIdx,startIdx+count);
+        }
+
+        if(state.hasTimestamps && !previewMode){
           var last = seg.start;
           for(i=0;i<entries.length;i++){
             if(entries[i].time === null){
@@ -861,7 +918,10 @@
       function autoSegmentFromLyrics(){
         var entries = state.entries;
         var dur = audioDuration();
-        if(state.hasTimestamps && entries.length){
+        if(state.audioLoaded && state.audioPreview){
+          var wanted = entries.length*num(els.secondsPerLine.value,1.6) + 2.4;
+          setSegment(0,Math.min(dur || 30,clamp(wanted,12,30)));
+        }else if(state.hasTimestamps && entries.length){
           var timed = entries.filter(function(e){ return e.time !== null; });
           var first = timed[0].time;
           var last = timed[timed.length-1].time;
@@ -909,8 +969,8 @@
       function updateStats(){
         var seg = segment();
         var visible = timelineEntries().length;
-        var mode = state.hasTimestamps ? "lời có timestamp" : (state.audioLoaded ? "chia đều theo đoạn nhạc" : "chia đều theo giây/dòng");
-        var audio = state.audioLoaded ? "có nhạc " + fmtTime(audioDuration()) : "chưa có nhạc";
+        var mode = (state.hasTimestamps && !state.audioPreview) ? "lời có timestamp" : (state.audioLoaded ? "chia đều theo đoạn nhạc" : "chia đều theo giây/dòng");
+        var audio = state.audioLoaded ? (state.audioSource === "online" ? "nhạc online " : "có nhạc ") + fmtTime(audioDuration()) : "chưa có nhạc";
         els.stats.textContent = state.entries.length + " dòng lời · hiện " + visible + " dòng trong đoạn " + seg.duration.toFixed(1) + "s · " + mode + " · " + audio;
       }
 
@@ -1561,15 +1621,28 @@
       }
 
       function play(){
+        if(state.audioLoaded && state.audioSource === "online" && !state.onlineLoading &&
+           els.songTitle.value.trim() && state.onlineKey !== currentOnlineKey()){
+          fetchOnlineMusic(true);
+          return;
+        }
+        if(!state.audioLoaded && !state.onlineLoading && els.songTitle.value.trim()){
+          // Chưa có nhạc: tự lấy nhạc online theo tên bài rồi phát kèm luôn.
+          fetchOnlineMusic(true);
+          return;
+        }
         var seg = segment();
         var t = currentTime();
         if(t >= seg.end-0.05 || t < seg.start) seekTo(seg.start);
         if(state.audioLoaded){
-          ensureAudioGraph();
+          // Phát thẳng qua thẻ audio, không qua WebAudio: AudioContext bị treo
+          // trên điện thoại sẽ làm nhạc im lặng dù vẫn đang chạy.
+          els.audio.muted = false;
+          els.audio.volume = clamp(num(els.volume.value,100)/100,0,1);
           var p = els.audio.play();
           if(p && p.catch){
             p.catch(function(){
-              setStatus("Trình duyệt chưa cho phát nhạc. Hãy bấm nút phát một lần nữa.","warn");
+              setStatus("Trình duyệt chưa cho phát nhạc. Hãy bấm nút ▶ một lần nữa.","warn");
             });
           }
         }else{
@@ -1641,6 +1714,7 @@
           if(els.subtitle.value.trim().toLowerCase() === "trời ơi") els.subtitle.value = "";
           if(els.bpm.value === "142") els.bpm.value = "";
         }
+        if(fromFetch && state.audioSource === "online") state.onlineKey = currentOnlineKey();
       }
 
       function fetchJson(url,timeoutMs){
@@ -1659,6 +1733,157 @@
           if(timer) clearTimeout(timer);
           throw err;
         });
+      }
+
+      function tokenOverlap(a,b){
+        var ta = a.split(" ").filter(Boolean), tb = b.split(" ").filter(Boolean);
+        if(!ta.length || !tb.length) return 0;
+        var hit = 0;
+        ta.forEach(function(w){ if(tb.indexOf(w) >= 0) hit++; });
+        return hit/Math.max(ta.length,tb.length);
+      }
+      function onlineScore(result,title,artist){
+        var rt = normalizeText(String(result.trackName || "").replace(/\([^)]*\)/g," "));
+        var tt = normalizeText(String(title || "").replace(/\([^)]*\)/g," "));
+        var ra = normalizeText(result.artistName || "");
+        var ta = normalizeText(artist || "");
+        var titleScore = 0, artistScore = 0;
+        if(rt && tt){
+          if(rt === tt) titleScore = 60;
+          else if(rt.indexOf(tt) >= 0 || tt.indexOf(rt) >= 0) titleScore = 42;
+          else titleScore = Math.round(tokenOverlap(rt,tt)*34);
+        }
+        if(ra && ta){
+          if(ra === ta) artistScore = 40;
+          else if(ra.indexOf(ta) >= 0 || ta.indexOf(ra) >= 0) artistScore = 26;
+          else artistScore = Math.round(tokenOverlap(ra,ta)*30);
+        }
+        return {total:titleScore+artistScore,title:titleScore,artist:artistScore};
+      }
+      function findOnlineTrack(title,artist){
+        var term = (artist ? artist + " " : "") + title;
+        function searchCountry(country){
+          var params = new URLSearchParams();
+          params.set("term",term);
+          params.set("media","music");
+          params.set("entity","song");
+          params.set("limit","12");
+          params.set("country",country);
+          return fetchJson("https://itunes.apple.com/search?" + params.toString(),12000).then(function(data){
+            var results = (data && data.results || []).filter(function(r){ return r.previewUrl; });
+            var best = null, bestScore = null;
+            results.forEach(function(r){
+              var s = onlineScore(r,title,artist);
+              if(!bestScore || s.total > bestScore.total){ best = r; bestScore = s; }
+            });
+            var ok = best && bestScore.title >= 34 && (!artist || bestScore.artist >= 15 || bestScore.total >= 92);
+            return ok ? best : null;
+          });
+        }
+        return searchCountry("VN").then(function(track){
+          return track || searchCountry("US");
+        });
+      }
+      function currentOnlineKey(){
+        return normalizeText(els.songTitle.value) + "|" + normalizeText(els.artist.value);
+      }
+      function fetchOnlineMusic(autoplay){
+        var title = els.songTitle.value.trim();
+        var artist = els.artist.value.trim();
+        if(!title){
+          setStatus("Hãy nhập tên bài trước, app sẽ tự lấy nhạc online theo tên bài + nghệ sĩ.","warn");
+          return Promise.resolve(false);
+        }
+        if(state.audioLoaded && state.audioSource !== "online"){
+          return Promise.resolve(true);
+        }
+        if(state.audioLoaded && state.audioSource === "online" && state.onlineKey === currentOnlineKey()){
+          if(autoplay) play();
+          return Promise.resolve(true);
+        }
+        var seq = ++state.onlineSeq;
+        state.onlineLoading = true;
+        els.onlineBtn.disabled = true;
+        els.onlineBtn.textContent = "Đang lấy nhạc…";
+        updateAudioBar();
+        setStatus("Đang lấy nhạc online cho “" + title + "”" + (artist ? " — " + artist : "") + "…");
+
+        function finish(ok){
+          if(seq === state.onlineSeq){
+            state.onlineLoading = false;
+            els.onlineBtn.disabled = false;
+            els.onlineBtn.textContent = "🎵 Lấy nhạc online";
+            updateAudioBar();
+          }
+          return ok;
+        }
+
+        return findOnlineTrack(title,artist).then(function(track){
+          if(seq !== state.onlineSeq) return false;
+          if(!track) throw new Error("not found");
+          return new Promise(function(resolve){
+            pause();
+            state.audioLoaded = false;
+            state.audioSource = "online";
+            state.audioPreview = true;
+            state.audioCanExport = true;
+            state.audioRiskSilent = false;
+            state.onlineKey = currentOnlineKey();
+            els.audio.setAttribute("crossorigin","anonymous");
+            els.audio.src = track.previewUrl;
+            els.audio.load();
+            var handled = false;
+            els.audio.onloadedmetadata = function(){
+              if(handled) return;
+              handled = true;
+              state.audioLoaded = true;
+              var dur = audioDuration();
+              var seg = segment();
+              if(seg.start >= dur-1 || seg.end > dur+0.5){
+                setSegment(0,Math.min(dur,clamp(seg.duration,12,30)));
+              }
+              els.fileName.textContent = "🎵 Nhạc online: " + (track.artistName || artist) + " — " + (track.trackName || title) + " (bản nghe " + Math.round(dur) + "s)";
+              refresh();
+              seekTo(segment().start);
+              finish(true);
+              setStatus("Đã lấy nhạc online: " + (track.trackName || title) + (track.artistName ? " — " + track.artistName : "") + " (bản nghe " + Math.round(dur) + " giây từ Apple Music). Bấm ▶ là phát kèm lời, xuất video sẽ ghép đoạn nhạc này. Muốn bản full khớp timestamp chính xác thì tải file nhạc lên.","ok");
+              if(autoplay) play();
+              resolve(true);
+            };
+            els.audio.onerror = function(){
+              if(handled) return;
+              handled = true;
+              state.audioLoaded = false;
+              state.audioSource = "";
+              state.audioPreview = false;
+              finish(false);
+              setStatus("Tìm thấy bài nhưng không tải được nhạc online. Kiểm tra mạng rồi bấm “🎵 Lấy nhạc online” lại, hoặc tải file nhạc lên.","bad");
+              if(autoplay){ state.playing = true; updateTransport(currentTime()); }
+              resolve(false);
+            };
+          });
+        }).catch(function(err){
+          if(seq !== state.onlineSeq) return false;
+          finish(false);
+          setStatus("Chưa tìm thấy bản nhạc online khớp với “" + title + "”" + (artist ? " — " + artist : "") + ". Kiểm tra lại tên bài/nghệ sĩ, hoặc tải file nhạc lên làm dự phòng.","warn");
+          if(autoplay && !state.audioLoaded){
+            state.playing = true;
+            updateTransport(currentTime());
+          }
+          return false;
+        });
+      }
+      function findChorusIndex(entries){
+        var texts = entries.map(function(e){ return normalizeText(e.text); });
+        var best = 0, bestScore = 3;
+        for(var i=4;i+6<texts.length;i++){
+          var score = 0;
+          for(var j=0;j<8 && i+j<texts.length;j++){
+            if(texts.indexOf(texts[i+j],i+8) >= 0) score++;
+          }
+          if(score > bestScore){ bestScore = score; best = i; }
+        }
+        return best;
       }
 
       function parseLrc(synced){
@@ -1716,9 +1941,15 @@
         applySongIdentity(result.trackName || result.name || els.songTitle.value,result.artistName || els.artist.value,true);
         els.lyrics.value = converted.text;
         refresh({autoSegment:true});
+        if(state.audioLoaded && state.audioPreview && state.entries.length > 14){
+          els.fromLine.value = String(findChorusIndex(state.entries));
+          refresh();
+          seekTo(segment().start);
+        }
         var seg = segment();
         var extra = "";
-        if(seg.duration > 55) extra = "\nBài dài " + fmtTime(seg.duration) + " — hãy chọn dòng điệp khúc rồi bấm “Lấy 21 giây” để làm video ngắn.";
+        if(state.audioLoaded && state.audioPreview) extra = "\nNhạc online là bản nghe 30 giây nên lời được chia đều theo đoạn, bắt đầu từ dòng điệp khúc (đổi ở “Bắt đầu từ dòng”).";
+        else if(seg.duration > 55) extra = "\nBài dài " + fmtTime(seg.duration) + " — hãy chọn dòng điệp khúc rồi bấm “Lấy 21 giây” để làm video ngắn.";
         setStatus(
           "Đã tìm thấy lời từ LRCLIB (" + sourceLabel + "): " + converted.count + " dòng" +
           (converted.synced ? ", có timestamp nên code sẽ khớp theo câu hát." : ", không có timestamp nên app chia đều theo đoạn nhạc.") + extra,
@@ -1737,11 +1968,14 @@
         els.searchLyricsBtn.disabled = true;
         els.searchLyricsBtn.textContent = "Đang tìm lời…";
         setStatus("Đang tra LRCLIB cho “" + title + "”" + (artist ? " — " + artist : "") + "…");
+        if(state.audioSource !== "file" && state.audioSource !== "link"){
+          fetchOnlineMusic(false);
+        }
 
         function done(ok){
           if(seq === state.searchSeq){
             els.searchLyricsBtn.disabled = false;
-            els.searchLyricsBtn.textContent = "Tự tìm lời bài hát";
+            els.searchLyricsBtn.textContent = "Tự tìm lời + nhạc online";
           }
           return ok;
         }
@@ -1791,6 +2025,7 @@
 
       function onAudioReady(sourceLabel,autoSearch){
         state.audioLoaded = true;
+        updateAudioBar();
         refresh({autoSegment:true});
         var dur = audioDuration();
         setStatus("Đã tải nhạc" + (sourceLabel ? ": " + sourceLabel : "") + (dur ? " ("+fmtTime(dur)+")" : "") + ". Đang tự tìm lời…","ok");
@@ -1809,6 +2044,8 @@
         state.audioObjectUrl = URL.createObjectURL(file);
         state.audioName = file.name;
         state.audioLoaded = false;
+        state.audioSource = "file";
+        state.audioPreview = false;
         state.audioCanExport = true;
         state.audioRiskSilent = false;
         els.fileName.textContent = file.name;
@@ -1834,6 +2071,8 @@
       function loadAudioUrl(urlString){
         pause();
         state.audioLoaded = false;
+        state.audioSource = "link";
+        state.audioPreview = false;
         state.audioCanExport = true;
         state.audioRiskSilent = false;
         els.audio.setAttribute("crossorigin","anonymous");
@@ -1888,7 +2127,7 @@
             parsed = {title:cleanSongPart(title),artist:author};
           }
           applySongIdentity(parsed.title,parsed.artist,false);
-          setStatus("Đã nhận diện: " + parsed.title + (parsed.artist ? " — " + parsed.artist : "") + ". Đang tìm lời. Link này không lấy tiếng trực tiếp được; để xuất video có nhạc, hãy tải thêm file MP3/M4A/WAV của bài.","warn");
+          setStatus("Đã nhận diện: " + parsed.title + (parsed.artist ? " — " + parsed.artist : "") + ". Đang tự tìm lời và lấy nhạc online phát kèm…","ok");
           searchLyrics(true);
         }).catch(function(){
           setStatus("Không nhận diện được bài từ link này. Hãy nhập tên bài + nghệ sĩ rồi bấm “Tự tìm lời bài hát”, hoặc dán link file nhạc trực tiếp.","bad");
@@ -1896,6 +2135,13 @@
       }
 
       function setSample(){
+        pause();
+        if(state.audioSource === "file" || state.audioSource === "link"){
+          state.audioLoaded = false;
+          state.audioSource = "";
+          state.audioPreview = false;
+          updateAudioBar();
+        }
         els.songTitle.value = "Someone Like You";
         els.artist.value = "Calvin C.";
         els.objectName.value = "calvin";
@@ -1907,7 +2153,8 @@
         els.lyrics.value = SAMPLE_LYRICS;
         refresh({autoSegment:true});
         seekTo(segment().start);
-        setStatus("Đã nạp mẫu Calvin giống video bạn gửi. Tải file nhạc của bài vào là app sẽ tự tìm lời có timestamp; hoặc bấm phát để xem bản mẫu không tiếng.","ok");
+        setStatus("Đã nạp mẫu Calvin giống video bạn gửi, đang lấy nhạc online của bài. Bấm ▶ là phát kèm nhạc.","ok");
+        fetchOnlineMusic(false);
       }
 
       function buildCodeText(){
@@ -1957,6 +2204,16 @@
       }
 
       function exportVideo(){
+        if(state.exporting) return;
+        if((!state.audioLoaded || (state.audioSource === "online" && state.onlineKey !== currentOnlineKey())) && els.songTitle.value.trim()){
+          setStatus("Đang lấy nhạc online trước, xong sẽ xuất video kèm nhạc…");
+          fetchOnlineMusic(false).then(function(){ doExport(); });
+          return;
+        }
+        doExport();
+      }
+
+      function doExport(){
         if(state.exporting) return;
         parseLyrics();
         if(!state.entries.length){
@@ -2076,6 +2333,14 @@
             els.progressWrap.className = "progress-wrap";
             return;
           }
+          var resumeP = (state.audioCtx && state.audioCtx.state === "suspended")
+            ? state.audioCtx.resume() : Promise.resolve();
+          Promise.resolve(resumeP).catch(function(){}).then(function(){
+          if(state.exportCancel){
+            cleanup();
+            els.progressWrap.className = "progress-wrap";
+            return;
+          }
           recorder.start(250);
           play();
           var startedAt = performance.now();
@@ -2093,12 +2358,13 @@
               try{ if(recorder.state !== "inactive") recorder.stop(); }catch(e){}
             }
           },100);
+          });
         },180);
 
         if(state.audioLoaded && !hasAudioTrack){
-          setStatus("Đang xuất video nhưng link nhạc này không cho ghép tiếng. Muốn có tiếng chắc chắn, hãy tải file nhạc vào app rồi xuất lại.","warn");
+          setStatus("Đang xuất video nhưng nguồn nhạc này không cho ghép tiếng vào file xuất (vẫn phát kèm khi xem trước). Bấm “🎵 Lấy nhạc online” hoặc tải file nhạc lên để xuất có tiếng.","warn");
         }else if(!state.audioLoaded){
-          setStatus("Đang xuất video không tiếng vì chưa tải nhạc. Muốn ghép nhạc, hãy chọn file MP3/M4A/WAV trước khi xuất.","warn");
+          setStatus("Đang xuất video không tiếng vì chưa lấy được nhạc online cho bài này. Kiểm tra tên bài/nghệ sĩ hoặc tải file nhạc lên rồi xuất lại.","warn");
         }else{
           setStatus("Đang xuất video kèm nhạc theo thời gian thật. Giữ tab này mở tới khi xong.","ok");
         }
@@ -2151,6 +2417,18 @@
         if(ev.key === "Enter"){ ev.preventDefault(); loadLink(); }
       });
       els.searchLyricsBtn.addEventListener("click",function(){ searchLyrics(false); });
+      els.onlineBtn.addEventListener("click",function(){
+        if(state.audioSource === "file" || state.audioSource === "link"){
+          state.audioLoaded = false;
+          state.audioSource = "";
+          state.audioPreview = false;
+        }
+        fetchOnlineMusic(false);
+      });
+      els.volume.addEventListener("input",function(){
+        els.audio.volume = clamp(num(els.volume.value,100)/100,0,1);
+        els.audio.muted = els.audio.volume === 0;
+      });
       els.sampleBtn.addEventListener("click",setSample);
       els.copyCodeBtn.addEventListener("click",copyCode);
       els.exportBtn.addEventListener("click",exportVideo);
@@ -2202,7 +2480,8 @@
         var idx = parseInt(els.fromLine.value || "0",10) || 0;
         var entry = state.entries[idx];
         var start = 0;
-        if(entry && entry.time !== null) start = Math.max(0,entry.time-0.8);
+        if(state.audioLoaded && state.audioPreview) start = 0;
+        else if(entry && entry.time !== null) start = Math.max(0,entry.time-0.8);
         else if(entry && state.audioLoaded){
           var seg = segment();
           start = seg.start + (idx/Math.max(1,state.entries.length))*seg.duration;
@@ -2220,13 +2499,20 @@
         autoSegmentFromLyrics();
         refresh();
         seekTo(segment().start);
-        setStatus("Đã chọn toàn bộ phần lời đang có. Nếu đoạn quá dài, hãy chọn dòng điệp khúc rồi bấm “Lấy 21 giây”.","ok");
+        if(state.audioLoaded && state.audioPreview){
+          setStatus("Nhạc online chỉ có bản nghe 30 giây nên đoạn được lấy trong 30 giây đó. Tải file nhạc full lên nếu muốn làm cả bài.","warn");
+        }else{
+          setStatus("Đã chọn toàn bộ phần lời đang có. Nếu đoạn quá dài, hãy chọn dòng điệp khúc rồi bấm “Lấy 21 giây”.","ok");
+        }
       });
       els.fromLine.addEventListener("change",function(){
         parseLyrics();
         var idx = parseInt(els.fromLine.value || "0",10) || 0;
         var entry = state.entries[idx];
-        if(entry && entry.time !== null){
+        if(state.audioLoaded && state.audioPreview){
+          refresh();
+          seekTo(segment().start);
+        }else if(entry && entry.time !== null){
           seekTo(clamp(entry.time,segment().start,segment().end));
         }
       });
@@ -2250,6 +2536,8 @@
         document.fonts.ready.then(function(){ draw(currentTime()); });
       }
       requestAnimationFrame(loop);
+      // Tự lấy nhạc online cho bài mẫu ngay khi mở, bấm ▶ là có tiếng.
+      fetchOnlineMusic(false);
     })();
   </script>
 </body>
