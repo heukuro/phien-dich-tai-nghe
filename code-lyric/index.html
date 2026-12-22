@@ -469,7 +469,7 @@
     <section class="controls">
       <div class="intro">
         <h1>Tạo video <span class="code">code-lyric</span> từ bài hát của bạn</h1>
-        <p>Nhập tên bài, app tự lấy nhạc online (bản nghe 30 giây từ Apple Music) để phát kèm khi xem trước và ghép vào video xuất ra, đồng thời tự tìm lời từ LRCLIB. Muốn dùng bản full của bài thì tải file nhạc lên thay thế.</p>
+        <p>Nhập tên bài, app tự lấy nhạc online (bản nghe 30 giây từ Apple Music) để phát kèm khi xem trước và ghép vào video xuất ra, đồng thời tự tìm lời từ LRCLIB để dòng code chạy khớp câu hát. Nếu không lấy được nhạc gốc, app tự dùng nhạc nền tạo sẵn theo BPM để video luôn có tiếng; muốn dùng bản full của bài thì tải file nhạc lên thay thế.</p>
       </div>
 
       <section class="panel" aria-labelledby="musicTitle">
@@ -613,6 +613,17 @@
           </div>
         </div>
 
+        <div class="slider-field" style="margin-top:14px">
+          <div class="slider-top"><label for="syncOffset">Nắn khớp lời với nhạc (offset)</label><output id="syncOffsetOut">+0.0s</output></div>
+          <input id="syncOffset" type="range" min="-10" max="10" step="0.1" value="0" aria-label="Chỉnh offset khớp lời với nhạc, đơn vị giây" />
+          <div class="actions" style="margin-top:2px">
+            <button class="btn small" id="offsetMinus" type="button">−0.5s lời sớm hơn</button>
+            <button class="btn small" id="offsetPlus" type="button">+0.5s lời trễ hơn</button>
+            <button class="btn small ghost" id="offsetReset" type="button">Về 0</button>
+          </div>
+          <div class="hint">Dòng code hiện <b>sớm hơn</b> tiếng hát thì bấm <b>+0.5s</b>; hiện <b>trễ hơn</b> tiếng hát thì bấm <b>−0.5s</b>, tới khi dòng đang sáng đúng câu đang nghe. Offset áp dụng cả khi xem trước và video xuất ra.</div>
+        </div>
+
         <div class="grid two" style="margin-top:14px">
           <div class="field">
             <label for="theme">Màu chủ đạo</label>
@@ -657,6 +668,8 @@
         clip21Btn: $("clip21Btn"), fullSongBtn: $("fullSongBtn"), secondsPerLine: $("secondsPerLine"),
         secondsPerLineOut: $("secondsPerLineOut"), typingSpeed: $("typingSpeed"), typingSpeedOut: $("typingSpeedOut"),
         fontScale: $("fontScale"), fontScaleOut: $("fontScaleOut"), theme: $("theme"),
+        syncOffset: $("syncOffset"), syncOffsetOut: $("syncOffsetOut"),
+        offsetMinus: $("offsetMinus"), offsetPlus: $("offsetPlus"), offsetReset: $("offsetReset"),
         toggleIcons: $("toggleIcons"), toggleEnding: $("toggleEnding"), toggleParticles: $("toggleParticles")
       };
       var ctx = els.stage.getContext("2d");
@@ -690,8 +703,17 @@
         audioSource: "",
         audioPreview: false,
         onlineKey: "",
+        onlineFailedKey: "",
         onlineLoading: false,
         onlineSeq: 0,
+        wantPlay: false,
+        fromLineTouched: false,
+        synthUrl: "",
+        synthBpm: 0,
+        synthSeconds: 0,
+        synthSeq: 0,
+        synthLoading: false,
+        exportNote: "",
         audioName: "",
         audioObjectUrl: "",
         audioCanExport: false,
@@ -759,14 +781,18 @@
         els.audioBar.className = "audio-bar" + (ready ? " ready" : "");
         if(state.onlineLoading){
           els.audioLabel.innerHTML = "Đang lấy <b>nhạc online</b> cho bài này…";
+        }else if(state.synthLoading && !ready){
+          els.audioLabel.innerHTML = "Đang tạo <b>nhạc nền dự phòng</b> theo BPM để phát kèm lời…";
         }else if(ready && state.audioSource === "online"){
           els.audioLabel.innerHTML = "🎵 Nhạc online đã sẵn sàng — bấm <b>▶</b> là phát kèm lời, xuất video có ghép tiếng.";
+        }else if(ready && state.audioSource === "synth"){
+          els.audioLabel.innerHTML = "🔊 Đang dùng <b>nhạc nền tạo sẵn</b> " + state.synthBpm + " BPM (chưa lấy được nhạc gốc online) — bấm <b>▶</b> phát kèm lời, xuất video có tiếng. Bấm <b>🎵 Lấy nhạc online</b> để thử lại hoặc tải file nhạc lên.";
         }else if(ready && state.audioCanExport){
           els.audioLabel.innerHTML = "🎵 Đã có nhạc — bấm <b>▶</b> là phát kèm lời, xuất video có ghép tiếng.";
         }else if(ready){
           els.audioLabel.innerHTML = "🎵 Nhạc phát kèm khi xem trước được, nhưng nguồn này không cho ghép tiếng vào video xuất.";
         }else{
-          els.audioLabel.innerHTML = "Chưa có nhạc — bấm <b>▶</b> hoặc <b>🎵 Lấy nhạc online</b>, app tự tìm theo tên bài.";
+          els.audioLabel.innerHTML = "Chưa có nhạc — bấm <b>▶</b>, app tự lấy nhạc online theo tên bài; không được sẽ dùng nhạc nền tạo sẵn để luôn có tiếng.";
         }
       }
       function segment(){
@@ -870,38 +896,83 @@
         return entries;
       }
 
+      function syncOffset(){
+        return els.syncOffset ? num(els.syncOffset.value,0) : 0;
+      }
+      function lineWeight(text){
+        var words = String(text || "").split(/\s+/).filter(Boolean).length;
+        var chars = String(text || "").replace(/\s+/g,"").length;
+        return clamp(0.6 + words*0.14 + chars*0.008,0.75,2.4);
+      }
+      function previewAnchor(entries){
+        var startIdx = clamp(parseInt(els.fromLine.value || "0",10) || 0,0,Math.max(0,entries.length-1));
+        var anchor = null, i;
+        for(i=startIdx;i<entries.length;i++){
+          if(entries[i].time !== null){ anchor = entries[i].time; break; }
+        }
+        if(anchor === null){
+          for(i=startIdx-1;i>=0;i--){
+            if(entries[i].time !== null){ anchor = entries[i].time; break; }
+          }
+        }
+        return {startIdx:startIdx,anchor:anchor === null ? 0 : anchor};
+      }
+
       function timelineEntries(){
         var seg = segment();
         var entries = state.entries.slice();
         var i;
         if(!entries.length) return [];
 
+        var offset = syncOffset();
         var previewMode = state.audioLoaded && state.audioPreview;
-        if(previewMode && entries.length > 1){
-          // Nhạc online là bản nghe 30s không rõ mốc bắt đầu trong bài gốc,
-          // nên lấy một cửa sổ dòng từ dòng đã chọn và chia đều theo đoạn.
-          var startIdx = clamp(parseInt(els.fromLine.value || "0",10) || 0,0,entries.length-1);
-          var perLine = Math.max(0.8,num(els.secondsPerLine.value,1.6));
-          var count = clamp(Math.round(Math.max(1,seg.duration-2.15)/perLine),1,entries.length-startIdx);
-          entries = entries.slice(startIdx,startIdx+count);
-        }
+        var perLine = Math.max(0.8,num(els.secondsPerLine.value,1.6));
 
-        if(state.hasTimestamps && !previewMode){
+        if(state.hasTimestamps && previewMode){
+          // Bản nghe online 30s thường bắt đầu ở điệp khúc: neo dòng điệp khúc
+          // đã chọn vào đầu đoạn, các dòng sau giữ nguyên khoảng cách timestamp
+          // thật của LRCLIB nên chạy đúng nhịp câu hát. Offset để nắn tay.
+          var pa = previewAnchor(entries);
+          var mapped = [];
+          var prevStart = null;
+          for(i=pa.startIdx;i<entries.length;i++){
+            var start;
+            if(entries[i].time !== null){
+              start = seg.start + (entries[i].time - pa.anchor) + offset;
+            }else{
+              start = (prevStart === null ? seg.start + offset : prevStart + perLine);
+            }
+            if(start > seg.end - 0.25) break;
+            mapped.push(Object.assign({},entries[i],{start:start}));
+            prevStart = start;
+          }
+          entries = mapped;
+        }else if(state.hasTimestamps){
           var last = seg.start;
           for(i=0;i<entries.length;i++){
             if(entries[i].time === null){
-              entries[i] = Object.assign({},entries[i],{start:last + num(els.secondsPerLine.value,1.6)});
+              entries[i] = Object.assign({},entries[i],{start:last + perLine + offset});
             }else{
-              entries[i] = Object.assign({},entries[i],{start:entries[i].time});
+              entries[i] = Object.assign({},entries[i],{start:entries[i].time + offset});
             }
-            last = entries[i].start;
+            last = entries[i].start - offset;
           }
         }else{
+          if(previewMode && entries.length > 1){
+            var startIdx = clamp(parseInt(els.fromLine.value || "0",10) || 0,0,entries.length-1);
+            var count = clamp(Math.round(Math.max(1,seg.duration-2.15)/perLine),1,entries.length-startIdx);
+            entries = entries.slice(startIdx,startIdx+count);
+          }
+          // Không có timestamp: chia theo độ dài câu (câu dài hát lâu hơn)
+          // thay vì chia đều, để dòng code bám nhịp hát gần hơn.
           var reserve = els.toggleEnding.getAttribute("aria-pressed") === "true" ? 1.9 : 0.7;
           var usable = Math.max(1,seg.duration - reserve - 0.25);
-          var each = usable / entries.length;
+          var weights = entries.map(function(e){ return lineWeight(e.text); });
+          var totalWeight = weights.reduce(function(a,b){ return a+b; },0) || 1;
+          var cursor = seg.start + 0.25 + offset;
           for(i=0;i<entries.length;i++){
-            entries[i] = Object.assign({},entries[i],{start:seg.start + 0.25 + i*each});
+            entries[i] = Object.assign({},entries[i],{start:cursor});
+            cursor += usable * weights[i] / totalWeight;
           }
         }
 
@@ -919,8 +990,19 @@
         var entries = state.entries;
         var dur = audioDuration();
         if(state.audioLoaded && state.audioPreview){
-          var wanted = entries.length*num(els.secondsPerLine.value,1.6) + 2.4;
-          setSegment(0,Math.min(dur || 30,clamp(wanted,12,30)));
+          if(state.hasTimestamps && entries.length){
+            var pa = previewAnchor(entries);
+            var lastRel = 0;
+            entries.forEach(function(e){
+              if(e.time !== null && e.time >= pa.anchor && e.time - pa.anchor <= 27.5){
+                lastRel = Math.max(lastRel,e.time - pa.anchor);
+              }
+            });
+            setSegment(0,Math.min(dur || 30,clamp(lastRel + 2.6,12,30)));
+          }else{
+            var wanted = entries.length*num(els.secondsPerLine.value,1.6) + 2.4;
+            setSegment(0,Math.min(dur || 30,clamp(wanted,12,30)));
+          }
         }else if(state.hasTimestamps && entries.length){
           var timed = entries.filter(function(e){ return e.time !== null; });
           var first = timed[0].time;
@@ -969,8 +1051,14 @@
       function updateStats(){
         var seg = segment();
         var visible = timelineEntries().length;
-        var mode = (state.hasTimestamps && !state.audioPreview) ? "lời có timestamp" : (state.audioLoaded ? "chia đều theo đoạn nhạc" : "chia đều theo giây/dòng");
-        var audio = state.audioLoaded ? (state.audioSource === "online" ? "nhạc online " : "có nhạc ") + fmtTime(audioDuration()) : "chưa có nhạc";
+        var mode = state.hasTimestamps
+          ? (state.audioPreview ? "timestamp thật căn vào bản nghe 30s" : "lời có timestamp thật")
+          : (state.audioLoaded ? "chia theo độ dài câu hát" : "chia theo độ dài câu");
+        var off = syncOffset();
+        if(off) mode += " · offset " + (off > 0 ? "+" : "") + off.toFixed(1) + "s";
+        var audio = state.audioLoaded
+          ? (state.audioSource === "online" ? "nhạc online " : state.audioSource === "synth" ? "nhạc nền tạo sẵn " : "có nhạc ") + fmtTime(audioDuration())
+          : "chưa có nhạc";
         els.stats.textContent = state.entries.length + " dòng lời · hiện " + visible + " dòng trong đoạn " + seg.duration.toFixed(1) + "s · " + mode + " · " + audio;
       }
 
@@ -980,8 +1068,9 @@
         var ratio = seg.duration ? clamp((t-seg.start)/seg.duration,0,1) : 0;
         if(!state.scrubbing) els.seek.value = String(Math.round(ratio*1000));
         els.timeLabel.textContent = fmtTime(Math.max(0,t-seg.start)) + " / " + fmtTime(seg.duration);
-        els.playBtn.textContent = state.playing ? "❚❚" : "▶";
-        els.playBtn.setAttribute("aria-label",state.playing ? "Tạm dừng" : "Phát xem trước");
+        var showPause = state.playing || (state.onlineLoading && state.wantPlay);
+        els.playBtn.textContent = showPause ? "❚❚" : "▶";
+        els.playBtn.setAttribute("aria-label",showPause ? "Tạm dừng" : "Phát xem trước");
       }
 
       function palette(){
@@ -1620,23 +1709,51 @@
         }
       }
 
+      function synthStale(){
+        if(state.audioSource !== "synth" || !state.audioLoaded) return false;
+        var bpm = clamp(Math.round(num(els.bpm.value,142)) || 142,40,240);
+        return bpm !== state.synthBpm ||
+          (segment().end > audioDuration() - 0.2 && audioDuration() < 74);
+      }
+
       function play(){
-        if(state.audioLoaded && state.audioSource === "online" && !state.onlineLoading &&
-           els.songTitle.value.trim() && state.onlineKey !== currentOnlineKey()){
-          fetchOnlineMusic(true);
-          return;
-        }
-        if(!state.audioLoaded && !state.onlineLoading && els.songTitle.value.trim()){
-          // Chưa có nhạc: tự lấy nhạc online theo tên bài rồi phát kèm luôn.
-          fetchOnlineMusic(true);
-          return;
+        state.wantPlay = true;
+        if(!state.exporting){
+          if(state.onlineLoading){
+            // Đang lấy nhạc online: ghi nhớ ý định phát, tải xong tự phát luôn.
+            updateTransport(currentTime());
+            return;
+          }
+          var key = currentOnlineKey();
+          if(state.audioLoaded && state.audioSource === "synth" && synthStale()){
+            loadSynthBeat(true,true);
+            return;
+          }
+          if(state.audioLoaded && state.audioSource === "online" && state.onlineKey !== key){
+            fetchOnlineMusic(true);
+            return;
+          }
+          if(state.audioLoaded && state.audioSource === "synth" &&
+             state.onlineFailedKey !== key && els.songTitle.value.trim()){
+            fetchOnlineMusic(true);
+            return;
+          }
+          if(!state.audioLoaded){
+            // Chưa có nhạc: tự lấy nhạc online theo tên bài rồi phát kèm luôn;
+            // không lấy được thì nhạc nền tạo sẵn, không bao giờ im lặng.
+            fetchOnlineMusic(true);
+            return;
+          }
         }
         var seg = segment();
         var t = currentTime();
         if(t >= seg.end-0.05 || t < seg.start) seekTo(seg.start);
         if(state.audioLoaded){
-          // Phát thẳng qua thẻ audio, không qua WebAudio: AudioContext bị treo
-          // trên điện thoại sẽ làm nhạc im lặng dù vẫn đang chạy.
+          // Nếu đã từng xuất video, audio đi qua AudioContext: phải resume
+          // trong cử chỉ bấm nút, nếu không nhạc sẽ im lặng trên điện thoại.
+          if(state.audioCtx && state.audioCtx.state === "suspended"){
+            state.audioCtx.resume().catch(function(){});
+          }
           els.audio.muted = false;
           els.audio.volume = clamp(num(els.volume.value,100)/100,0,1);
           var p = els.audio.play();
@@ -1651,13 +1768,14 @@
         }
       }
       function pause(){
+        state.wantPlay = false;
         if(state.audioLoaded) els.audio.pause();
         state.playing = false;
         updateTransport(currentTime());
       }
       function togglePlay(){
         if(state.exporting) return;
-        if(state.playing) pause(); else play();
+        if(state.playing || (state.onlineLoading && state.wantPlay)) pause(); else play();
       }
 
       var lastFrame = performance.now();
@@ -1760,46 +1878,121 @@
         }
         return {total:titleScore+artistScore,title:titleScore,artist:artistScore};
       }
+      function itunesSearch(term,country,title,artist){
+        var params = new URLSearchParams();
+        params.set("term",term);
+        params.set("media","music");
+        params.set("entity","song");
+        params.set("limit","15");
+        params.set("country",country);
+        return fetchJson("https://itunes.apple.com/search?" + params.toString(),9000).then(function(data){
+          var results = (data && data.results || []).filter(function(r){ return r.previewUrl; });
+          var best = null, bestScore = null;
+          results.forEach(function(r){
+            var sc = onlineScore(r,title,artist);
+            if(!bestScore || sc.total > bestScore.total){ best = r; bestScore = sc; }
+          });
+          var ok = best && bestScore.title >= 34 && (!artist || bestScore.artist >= 15 || bestScore.total >= 92);
+          return ok ? best : null;
+        });
+      }
       function findOnlineTrack(title,artist){
-        var term = (artist ? artist + " " : "") + title;
-        function searchCountry(country){
-          var params = new URLSearchParams();
-          params.set("term",term);
-          params.set("media","music");
-          params.set("entity","song");
-          params.set("limit","12");
-          params.set("country",country);
-          return fetchJson("https://itunes.apple.com/search?" + params.toString(),12000).then(function(data){
-            var results = (data && data.results || []).filter(function(r){ return r.previewUrl; });
-            var best = null, bestScore = null;
-            results.forEach(function(r){
-              var s = onlineScore(r,title,artist);
-              if(!bestScore || s.total > bestScore.total){ best = r; bestScore = s; }
-            });
-            var ok = best && bestScore.title >= 34 && (!artist || bestScore.artist >= 15 || bestScore.total >= 92);
-            return ok ? best : null;
+        var fullTerm = (artist ? artist + " " : "") + title;
+        var attempts = [
+          {term:fullTerm,country:"VN"},
+          {term:fullTerm,country:"US"},
+          {term:title,country:"VN"},
+          {term:title,country:"JP"}
+        ];
+        var seen = {};
+        attempts = attempts.filter(function(a){
+          var k = a.term + "|" + a.country;
+          if(seen[k]) return false;
+          seen[k] = true;
+          return true;
+        });
+        var lastError = null;
+        function next(i){
+          if(i >= attempts.length) return Promise.resolve({track:null,error:lastError});
+          return itunesSearch(attempts[i].term,attempts[i].country,title,artist).then(function(track){
+            if(track) return {track:track,error:null};
+            return next(i+1);
+          }).catch(function(err){
+            lastError = err;
+            if(i >= 1) return {track:null,error:lastError};
+            return next(i+1);
           });
         }
-        return searchCountry("VN").then(function(track){
-          return track || searchCountry("US");
-        });
+        return next(0);
       }
       function currentOnlineKey(){
         return normalizeText(els.songTitle.value) + "|" + normalizeText(els.artist.value);
       }
-      function fetchOnlineMusic(autoplay){
+
+      function attemptLoadAudio(src,canExport){
+        return new Promise(function(resolve){
+          var handled = false;
+          var timer = setTimeout(function(){ done(false); },14000);
+          function done(ok){
+            if(handled) return;
+            handled = true;
+            clearTimeout(timer);
+            resolve(ok);
+          }
+          els.audio.onloadedmetadata = function(){ done(true); };
+          els.audio.onerror = function(){ done(false); };
+          if(canExport) els.audio.setAttribute("crossorigin","anonymous");
+          else els.audio.removeAttribute("crossorigin");
+          els.audio.src = src;
+          els.audio.load();
+        });
+      }
+      function fetchPreviewBlob(url){
+        var controller = window.AbortController ? new AbortController() : null;
+        var timer = null;
+        if(controller) timer = setTimeout(function(){ controller.abort(); },20000);
+        return fetch(url,{
+          mode:"cors",
+          credentials:"omit",
+          signal:controller ? controller.signal : undefined
+        }).then(function(res){
+          if(timer) clearTimeout(timer);
+          if(!res.ok) throw new Error("HTTP " + res.status);
+          return res.blob();
+        }).then(function(blob){
+          if(!blob || blob.size < 10000) throw new Error("empty preview");
+          return URL.createObjectURL(blob);
+        }).catch(function(err){
+          if(timer) clearTimeout(timer);
+          throw err;
+        });
+      }
+      function autoChorusIfNeeded(){
+        parseLyrics();
+        if(state.hasTimestamps && state.entries.length > 14 && !state.fromLineTouched){
+          els.fromLine.value = String(findChorusIndex(state.entries));
+        }
+      }
+
+      function fetchOnlineMusic(autoplay,force){
         var title = els.songTitle.value.trim();
         var artist = els.artist.value.trim();
+        if(autoplay) state.wantPlay = true;
         if(!title){
-          setStatus("Hãy nhập tên bài trước, app sẽ tự lấy nhạc online theo tên bài + nghệ sĩ.","warn");
-          return Promise.resolve(false);
+          setStatus("Chưa nhập tên bài nên app dùng nhạc nền tạo sẵn. Nhập tên bài + nghệ sĩ rồi bấm “🎵 Lấy nhạc online” để lấy nhạc gốc.","warn");
+          return loadSynthBeat(autoplay).then(function(){ return false; });
         }
-        if(state.audioLoaded && state.audioSource !== "online"){
+        if(state.audioLoaded && (state.audioSource === "file" || state.audioSource === "link") && !force){
           return Promise.resolve(true);
         }
-        if(state.audioLoaded && state.audioSource === "online" && state.onlineKey === currentOnlineKey()){
+        var key = currentOnlineKey();
+        if(state.audioLoaded && state.audioSource === "online" && state.onlineKey === key && !force){
           if(autoplay) play();
           return Promise.resolve(true);
+        }
+        if(state.audioLoaded && state.audioSource === "synth" && state.onlineFailedKey === key && !force){
+          if(autoplay) play();
+          return Promise.resolve(false);
         }
         var seq = ++state.onlineSeq;
         state.onlineLoading = true;
@@ -1808,71 +2001,296 @@
         updateAudioBar();
         setStatus("Đang lấy nhạc online cho “" + title + "”" + (artist ? " — " + artist : "") + "…");
 
-        function finish(ok){
+        function finish(){
           if(seq === state.onlineSeq){
             state.onlineLoading = false;
             els.onlineBtn.disabled = false;
             els.onlineBtn.textContent = "🎵 Lấy nhạc online";
             updateAudioBar();
           }
-          return ok;
+        }
+        function failToSynth(message){
+          if(seq !== state.onlineSeq) return Promise.resolve(false);
+          state.onlineFailedKey = key;
+          finish();
+          setStatus(message,"warn");
+          return loadSynthBeat(state.wantPlay).then(function(){ return false; });
         }
 
-        return findOnlineTrack(title,artist).then(function(track){
+        return findOnlineTrack(title,artist).then(function(found){
           if(seq !== state.onlineSeq) return false;
-          if(!track) throw new Error("not found");
-          return new Promise(function(resolve){
-            pause();
+          if(!found.track){
+            var reason = found.error
+              ? "Không kết nối được Apple Music để lấy nhạc online (" + (found.error.message || "lỗi mạng") + ")."
+              : "Chưa tìm thấy bản nhạc online khớp với “" + title + "”" + (artist ? " — " + artist : "") + " trên Apple Music.";
+            return failToSynth(reason + " App chuyển sang nhạc nền tạo sẵn theo BPM để vẫn phát và xuất video có tiếng. Kiểm tra mạng/tên bài rồi bấm “🎵 Lấy nhạc online” để thử lại, hoặc tải file nhạc lên.");
+          }
+          var track = found.track;
+          // Tải preview về thành file trong app trước: phát chắc hơn trên điện
+          // thoại và ghép được vào video xuất. Không tải được mới phát trực tiếp.
+          return fetchPreviewBlob(track.previewUrl).then(function(blobUrl){
+            return {src:blobUrl,blobUrl:blobUrl};
+          }).catch(function(){
+            return {src:track.previewUrl,blobUrl:""};
+          }).then(function(loaded){
+            if(seq !== state.onlineSeq){
+              if(loaded.blobUrl) URL.revokeObjectURL(loaded.blobUrl);
+              return false;
+            }
+            var wasPlaying = state.playing;
+            if(state.audioLoaded) els.audio.pause();
+            state.playing = false;
             state.audioLoaded = false;
-            state.audioSource = "online";
+            return attemptLoadAudio(loaded.src,true).then(function(ok){
+              if(!ok && loaded.blobUrl){
+                URL.revokeObjectURL(loaded.blobUrl);
+                return attemptLoadAudio(track.previewUrl,true).then(function(ok2){
+                  return {ok:ok2,blobUrl:""};
+                });
+              }
+              return {ok:ok,blobUrl:loaded.blobUrl};
+            }).then(function(result){
+              if(seq !== state.onlineSeq){
+                if(result.blobUrl) URL.revokeObjectURL(result.blobUrl);
+                return false;
+              }
+              if(!result.ok){
+                return failToSynth("Tìm thấy bài trên Apple Music nhưng máy không tải/phát được bản nghe online. App chuyển sang nhạc nền tạo sẵn để vẫn có tiếng; bấm “🎵 Lấy nhạc online” để thử lại hoặc tải file nhạc lên.");
+              }
+              if(state.synthUrl){ URL.revokeObjectURL(state.synthUrl); state.synthUrl = ""; }
+              state.audioLoaded = true;
+              state.audioSource = "online";
+              state.audioPreview = true;
+              state.audioCanExport = true;
+              state.audioRiskSilent = false;
+              state.onlineKey = key;
+              state.onlineFailedKey = "";
+              var dur = audioDuration();
+              els.fileName.textContent = "🎵 Nhạc online: " + (track.artistName || artist) + " — " + (track.trackName || title) + " (bản nghe " + Math.round(dur) + "s)";
+              autoChorusIfNeeded();
+              refresh({autoSegment:true});
+              seekTo(segment().start);
+              finish();
+              setStatus("Đã lấy nhạc online: " + (track.trackName || title) + (track.artistName ? " — " + track.artistName : "") + " (bản nghe " + Math.round(dur) + " giây từ Apple Music). Bấm ▶ là phát kèm lời, xuất video sẽ ghép đoạn nhạc này. Nếu dòng code lệch câu hát, dùng thanh nắn offset ở mục 3.","ok");
+              if(state.wantPlay || wasPlaying) play();
+              return true;
+            });
+          });
+        }).catch(function(err){
+          return failToSynth("Không lấy được nhạc online (" + ((err && err.message) || "lỗi mạng") + "). App chuyển sang nhạc nền tạo sẵn theo BPM để vẫn phát và xuất video có tiếng.");
+        });
+      }
+
+      // ---- Nhạc nền tạo sẵn: luôn có tiếng khi không lấy được nhạc gốc ----
+      function encodeWav(buffer){
+        var channels = Math.min(2,buffer.numberOfChannels);
+        var sampleRate = buffer.sampleRate;
+        var length = buffer.length;
+        var bytesPerSample = 2;
+        var blockAlign = channels * bytesPerSample;
+        var dataSize = length * blockAlign;
+        var ab = new ArrayBuffer(44 + dataSize);
+        var view = new DataView(ab);
+        function writeStr(offset,str){
+          for(var i=0;i<str.length;i++) view.setUint8(offset+i,str.charCodeAt(i));
+        }
+        writeStr(0,"RIFF");
+        view.setUint32(4,36 + dataSize,true);
+        writeStr(8,"WAVE");
+        writeStr(12,"fmt ");
+        view.setUint32(16,16,true);
+        view.setUint16(20,1,true);
+        view.setUint16(22,channels,true);
+        view.setUint32(24,sampleRate,true);
+        view.setUint32(28,sampleRate * blockAlign,true);
+        view.setUint16(32,blockAlign,true);
+        view.setUint16(34,16,true);
+        writeStr(36,"data");
+        view.setUint32(40,dataSize,true);
+        var channelData = [];
+        for(var c=0;c<channels;c++) channelData.push(buffer.getChannelData(c));
+        var offset = 44;
+        for(var i=0;i<length;i++){
+          for(var ch=0;ch<channels;ch++){
+            var sample = clamp(channelData[ch][i],-1,1);
+            view.setInt16(offset,sample < 0 ? sample*0x8000 : sample*0x7FFF,true);
+            offset += 2;
+          }
+        }
+        return new Blob([ab],{type:"audio/wav"});
+      }
+
+      function renderBackingTrack(bpm,seconds){
+        var OfflineAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if(!OfflineAC) return Promise.reject(new Error("no offline audio"));
+        var sampleRate = 44100;
+        var beat = 60 / bpm;
+        var barDur = beat * 4;
+        var bars = Math.max(4,Math.ceil(seconds / barDur));
+        var total = bars * barDur;
+        var ctx = new OfflineAC(2,Math.ceil(total * sampleRate),sampleRate);
+
+        var master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001,0);
+        master.gain.exponentialRampToValueAtTime(0.9,0.15);
+        master.gain.setValueAtTime(0.9,Math.max(0.2,total - 1.1));
+        master.gain.exponentialRampToValueAtTime(0.0001,total - 0.05);
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.ratio.value = 4;
+        master.connect(comp);
+        comp.connect(ctx.destination);
+
+        var noiseBuffer = ctx.createBuffer(1,sampleRate,sampleRate);
+        var noiseData = noiseBuffer.getChannelData(0);
+        for(var n=0;n<noiseData.length;n++) noiseData[n] = Math.random()*2 - 1;
+
+        function env(gain,t,peak,decay){
+          gain.gain.setValueAtTime(0.0001,t);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001,t + decay);
+        }
+        function kick(t){
+          var osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(150,t);
+          osc.frequency.exponentialRampToValueAtTime(48,t + 0.12);
+          env(g,t,0.55,0.24);
+          osc.connect(g); g.connect(master);
+          osc.start(t); osc.stop(t + 0.3);
+        }
+        function noiseHit(t,filterType,freq,peak,decay){
+          var src = ctx.createBufferSource(); src.buffer = noiseBuffer;
+          var filter = ctx.createBiquadFilter();
+          filter.type = filterType; filter.frequency.value = freq;
+          var g = ctx.createGain();
+          env(g,t,peak,decay);
+          src.connect(filter); filter.connect(g); g.connect(master);
+          src.start(t); src.stop(t + decay + 0.05);
+        }
+        function tone(freq,t,peak,decay,type,detune){
+          var osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.value = freq;
+          if(detune) osc.detune.value = detune;
+          env(g,t,peak,decay);
+          osc.connect(g); g.connect(master);
+          osc.start(t); osc.stop(t + decay + 0.05);
+        }
+        function pad(freq,t,dur){
+          [-5,5].forEach(function(det){
+            var osc = ctx.createOscillator(), g = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.value = freq;
+            osc.detune.value = det;
+            g.gain.setValueAtTime(0.0001,t);
+            g.gain.exponentialRampToValueAtTime(0.032,t + 0.4);
+            g.gain.setValueAtTime(0.032,Math.max(t + 0.4,t + dur - 0.35));
+            g.gain.exponentialRampToValueAtTime(0.0001,t + dur);
+            osc.connect(g); g.connect(master);
+            osc.start(t); osc.stop(t + dur + 0.05);
+          });
+        }
+
+        // Am – F – C – G
+        var chords = [
+          {root:110.00,tones:[220.00,261.63,329.63]},
+          {root:87.31,tones:[174.61,220.00,261.63]},
+          {root:130.81,tones:[261.63,329.63,392.00]},
+          {root:98.00,tones:[196.00,246.94,293.66]}
+        ];
+        var arpPattern = [0,1,2,1,0,1,2,1];
+        var melodyScale = [440.00,523.25,587.33,659.25,783.99];
+        var melodyPattern = [[4,3,2,3],[2,1,2,3],[3,2,1,2],[2,3,4,3]];
+
+        for(var bar=0;bar<bars;bar++){
+          var chord = chords[bar % chords.length];
+          var barStart = bar * barDur;
+          chord.tones.forEach(function(freq){ pad(freq,barStart,barDur); });
+          for(var step=0;step<8;step++){
+            var t = barStart + step * beat / 2;
+            // Bass chạy 8th
+            var bassFreq = chord.root * (step === 6 ? 2 : 1);
+            tone(bassFreq,t,step % 2 === 0 ? 0.16 : 0.11,0.22,"sine");
+            tone(bassFreq*2,t,0.03,0.14,"triangle");
+            // Arpeggio piano-ish
+            var arpFreq = chord.tones[arpPattern[step]] * 2;
+            tone(arpFreq,t,0.065,0.32,"triangle");
+            tone(arpFreq*2,t,0.016,0.18,"sine");
+            // Hat
+            noiseHit(t,"highpass",7200,step % 2 === 1 ? 0.05 : 0.022,step === 7 ? 0.16 : 0.05);
+          }
+          for(var b=0;b<4;b++){
+            kick(barStart + b * beat);
+            if(b === 1 || b === 3){
+              noiseHit(barStart + b * beat,"bandpass",1900,0.20,0.16);
+              tone(195,barStart + b * beat,0.07,0.09,"triangle");
+            }
+          }
+          var mel = melodyPattern[bar % melodyPattern.length];
+          var melBeats = [0,1.5,2,3.5];
+          for(var m=0;m<mel.length;m++){
+            tone(melodyScale[mel[m]],barStart + melBeats[m] * beat,0.04,0.55,"sine");
+          }
+        }
+
+        return ctx.startRendering().then(function(buffer){
+          return {blob:encodeWav(buffer),seconds:total};
+        });
+      }
+
+      function loadSynthBeat(autoplay,force){
+        if(autoplay) state.wantPlay = true;
+        var bpm = clamp(Math.round(num(els.bpm.value,142)) || 142,40,240);
+        var needed = clamp(segment().duration + 2,24,75);
+        if(!force && state.audioLoaded && state.audioSource === "synth" &&
+           state.synthBpm === bpm && state.synthSeconds >= needed - 0.5){
+          if(state.wantPlay) play();
+          return Promise.resolve(true);
+        }
+        var seq = ++state.synthSeq;
+        state.synthLoading = true;
+        updateAudioBar();
+        return renderBackingTrack(bpm,needed).then(function(rendered){
+          if(seq !== state.synthSeq) return false;
+          if(state.synthUrl) URL.revokeObjectURL(state.synthUrl);
+          state.synthUrl = URL.createObjectURL(rendered.blob);
+          state.synthBpm = bpm;
+          state.synthSeconds = rendered.seconds;
+          if(state.audioLoaded) els.audio.pause();
+          state.playing = false;
+          state.audioLoaded = false;
+          return attemptLoadAudio(state.synthUrl,true).then(function(ok){
+            if(seq !== state.synthSeq) return false;
+            if(!ok) throw new Error("synth load failed");
+            state.synthLoading = false;
+            state.audioLoaded = true;
+            state.audioSource = "synth";
             state.audioPreview = true;
             state.audioCanExport = true;
             state.audioRiskSilent = false;
-            state.onlineKey = currentOnlineKey();
-            els.audio.setAttribute("crossorigin","anonymous");
-            els.audio.src = track.previewUrl;
-            els.audio.load();
-            var handled = false;
-            els.audio.onloadedmetadata = function(){
-              if(handled) return;
-              handled = true;
-              state.audioLoaded = true;
-              var dur = audioDuration();
-              var seg = segment();
-              if(seg.start >= dur-1 || seg.end > dur+0.5){
-                setSegment(0,Math.min(dur,clamp(seg.duration,12,30)));
-              }
-              els.fileName.textContent = "🎵 Nhạc online: " + (track.artistName || artist) + " — " + (track.trackName || title) + " (bản nghe " + Math.round(dur) + "s)";
-              refresh();
-              seekTo(segment().start);
-              finish(true);
-              setStatus("Đã lấy nhạc online: " + (track.trackName || title) + (track.artistName ? " — " + track.artistName : "") + " (bản nghe " + Math.round(dur) + " giây từ Apple Music). Bấm ▶ là phát kèm lời, xuất video sẽ ghép đoạn nhạc này. Muốn bản full khớp timestamp chính xác thì tải file nhạc lên.","ok");
-              if(autoplay) play();
-              resolve(true);
-            };
-            els.audio.onerror = function(){
-              if(handled) return;
-              handled = true;
-              state.audioLoaded = false;
-              state.audioSource = "";
-              state.audioPreview = false;
-              finish(false);
-              setStatus("Tìm thấy bài nhưng không tải được nhạc online. Kiểm tra mạng rồi bấm “🎵 Lấy nhạc online” lại, hoặc tải file nhạc lên.","bad");
-              if(autoplay){ state.playing = true; updateTransport(currentTime()); }
-              resolve(false);
-            };
+            if(!state.onlineFailedKey) state.onlineFailedKey = currentOnlineKey();
+            els.fileName.textContent = "🔊 Nhạc nền tạo sẵn " + bpm + " BPM (chưa lấy được nhạc gốc online — tải file nhạc lên để dùng đúng bài)";
+            autoChorusIfNeeded();
+            refresh({autoSegment:true});
+            seekTo(segment().start);
+            updateAudioBar();
+            if(state.wantPlay) play();
+            return true;
           });
-        }).catch(function(err){
-          if(seq !== state.onlineSeq) return false;
-          finish(false);
-          setStatus("Chưa tìm thấy bản nhạc online khớp với “" + title + "”" + (artist ? " — " + artist : "") + ". Kiểm tra lại tên bài/nghệ sĩ, hoặc tải file nhạc lên làm dự phòng.","warn");
-          if(autoplay && !state.audioLoaded){
+        }).catch(function(){
+          if(seq !== state.synthSeq) return false;
+          state.synthLoading = false;
+          updateAudioBar();
+          setStatus("Máy không tạo được nhạc nền dự phòng. Hãy tải file nhạc lên để phát kèm và xuất video có tiếng.","bad");
+          if(state.wantPlay){
             state.playing = true;
             updateTransport(currentTime());
           }
           return false;
         });
       }
+
       function findChorusIndex(entries){
         var texts = entries.map(function(e){ return normalizeText(e.text); });
         var best = 0, bestScore = 3;
@@ -1940,19 +2358,21 @@
         if(!converted.count) throw new Error("empty lyrics");
         applySongIdentity(result.trackName || result.name || els.songTitle.value,result.artistName || els.artist.value,true);
         els.lyrics.value = converted.text;
-        refresh({autoSegment:true});
-        if(state.audioLoaded && state.audioPreview && state.entries.length > 14){
+        parseLyrics();
+        refreshFromLineOptions();
+        if(state.audioLoaded && state.audioPreview && state.entries.length > 14 && !state.fromLineTouched){
           els.fromLine.value = String(findChorusIndex(state.entries));
-          refresh();
-          seekTo(segment().start);
         }
+        refresh({autoSegment:true});
+        seekTo(segment().start);
         var seg = segment();
         var extra = "";
-        if(state.audioLoaded && state.audioPreview) extra = "\nNhạc online là bản nghe 30 giây nên lời được chia đều theo đoạn, bắt đầu từ dòng điệp khúc (đổi ở “Bắt đầu từ dòng”).";
+        if(state.audioLoaded && state.audioPreview && converted.synced) extra = "\nBản nghe online 30 giây được neo vào dòng điệp khúc, các dòng giữ đúng khoảng cách timestamp thật. Nếu lệch câu, nắn offset ở mục 3 hoặc đổi “Bắt đầu từ dòng”.";
+        else if(state.audioLoaded && state.audioPreview) extra = "\nBản nghe online 30 giây: lời được chia theo độ dài câu hát bắt đầu từ dòng điệp khúc (đổi ở “Bắt đầu từ dòng”), lệch thì nắn offset ở mục 3.";
         else if(seg.duration > 55) extra = "\nBài dài " + fmtTime(seg.duration) + " — hãy chọn dòng điệp khúc rồi bấm “Lấy 21 giây” để làm video ngắn.";
         setStatus(
           "Đã tìm thấy lời từ LRCLIB (" + sourceLabel + "): " + converted.count + " dòng" +
-          (converted.synced ? ", có timestamp nên code sẽ khớp theo câu hát." : ", không có timestamp nên app chia đều theo đoạn nhạc.") + extra,
+          (converted.synced ? ", có timestamp thật nên code chạy khớp từng câu hát." : ", không có timestamp nên app chia dòng theo độ dài câu hát.") + extra,
           "ok"
         );
       }
@@ -2016,7 +2436,7 @@
 
         return promise.then(done).catch(function(err){
           if(seq !== state.searchSeq) return false;
-          var msg = "Chưa tìm thấy lời cho bài này trên LRCLIB. Bạn vẫn có thể dán lời thủ công ở mục 2; app sẽ chia đều theo độ dài đoạn nhạc.";
+          var msg = "Chưa tìm thấy lời cho bài này trên LRCLIB. Bạn vẫn có thể dán lời thủ công ở mục 2; app sẽ chia dòng theo độ dài câu hát trong đoạn nhạc.";
           if(err && err.name === "AbortError") msg = "Tra lời quá lâu nên đã dừng. Kiểm tra mạng rồi bấm “Tự tìm lời bài hát” lại, hoặc dán lời thủ công.";
           setStatus(msg,"warn");
           return done(false);
@@ -2151,6 +2571,10 @@
         els.subtitle.value = "Trời ơi";
         els.todoLine.value = "moveOn() => Error 404: vẫn là em";
         els.lyrics.value = SAMPLE_LYRICS;
+        state.onlineFailedKey = "";
+        state.fromLineTouched = false;
+        els.syncOffset.value = "0";
+        els.syncOffsetOut.textContent = "+0.0s";
         refresh({autoSegment:true});
         seekTo(segment().start);
         setStatus("Đã nạp mẫu Calvin giống video bạn gửi, đang lấy nhạc online của bài. Bấm ▶ là phát kèm nhạc.","ok");
@@ -2205,9 +2629,34 @@
 
       function exportVideo(){
         if(state.exporting) return;
-        if((!state.audioLoaded || (state.audioSource === "online" && state.onlineKey !== currentOnlineKey())) && els.songTitle.value.trim()){
+        state.exportNote = "";
+        var key = currentOnlineKey();
+        var needOnline = els.songTitle.value.trim() && (
+          !state.audioLoaded ||
+          (state.audioSource === "online" && state.onlineKey !== key) ||
+          (state.audioSource === "synth" && state.onlineFailedKey !== key)
+        );
+        if(needOnline){
           setStatus("Đang lấy nhạc online trước, xong sẽ xuất video kèm nhạc…");
-          fetchOnlineMusic(false).then(function(){ doExport(); });
+          fetchOnlineMusic(false).then(function(){ exportWithSound(); });
+          return;
+        }
+        exportWithSound();
+      }
+      function exportWithSound(){
+        if(state.exporting) return;
+        if(state.audioLoaded && state.audioSource === "synth" && synthStale()){
+          loadSynthBeat(false,true).then(function(){ doExport(); });
+          return;
+        }
+        if(state.audioLoaded && !state.audioCanExport){
+          state.exportNote = " Nguồn nhạc từ link không cho ghép tiếng nên video dùng nhạc nền tạo sẵn.";
+          setStatus("Nguồn nhạc này không cho ghép tiếng vào video, app dùng nhạc nền tạo sẵn để video xuất ra có tiếng.","warn");
+          loadSynthBeat(false,true).then(function(){ doExport(); });
+          return;
+        }
+        if(!state.audioLoaded){
+          loadSynthBeat(false).then(function(){ doExport(); });
           return;
         }
         doExport();
@@ -2308,7 +2757,7 @@
           els.downloadLink.setAttribute("download",fileName);
           els.resultText.textContent = state.exportCancel
             ? "Đã dừng xuất. Đây là phần video ghi được tới lúc hủy."
-            : "Video " + exportWidth + "×" + Math.round(exportWidth*16/9) + " đã xong" + (hasAudioTrack ? ", đã ghép nhạc." : ", không có tiếng.") + " Bấm tải xuống để lưu về máy.";
+            : "Video " + exportWidth + "×" + Math.round(exportWidth*16/9) + " đã xong" + (hasAudioTrack ? ", đã ghép nhạc." : ", không có tiếng.") + state.exportNote + " Bấm tải xuống để lưu về máy.";
           els.resultBox.className = "result show";
           els.progressText.textContent = state.exportCancel ? "Đã hủy xuất video." : "Xuất xong.";
           els.progressBar.style.width = state.exportCancel ? els.progressBar.style.width : "100%";
@@ -2364,7 +2813,7 @@
         if(state.audioLoaded && !hasAudioTrack){
           setStatus("Đang xuất video nhưng nguồn nhạc này không cho ghép tiếng vào file xuất (vẫn phát kèm khi xem trước). Bấm “🎵 Lấy nhạc online” hoặc tải file nhạc lên để xuất có tiếng.","warn");
         }else if(!state.audioLoaded){
-          setStatus("Đang xuất video không tiếng vì chưa lấy được nhạc online cho bài này. Kiểm tra tên bài/nghệ sĩ hoặc tải file nhạc lên rồi xuất lại.","warn");
+          setStatus("Đang xuất video không tiếng vì máy không tạo được nhạc nền dự phòng. Hãy tải file nhạc lên rồi xuất lại.","warn");
         }else{
           setStatus("Đang xuất video kèm nhạc theo thời gian thật. Giữ tab này mở tới khi xong.","ok");
         }
@@ -2423,7 +2872,8 @@
           state.audioSource = "";
           state.audioPreview = false;
         }
-        fetchOnlineMusic(false);
+        state.onlineFailedKey = "";
+        fetchOnlineMusic(false,true);
       });
       els.volume.addEventListener("input",function(){
         els.audio.volume = clamp(num(els.volume.value,100)/100,0,1);
@@ -2481,7 +2931,7 @@
         var entry = state.entries[idx];
         var start = 0;
         if(state.audioLoaded && state.audioPreview) start = 0;
-        else if(entry && entry.time !== null) start = Math.max(0,entry.time-0.8);
+        else if(entry && entry.time !== null) start = Math.max(0,entry.time + syncOffset() - 0.8);
         else if(entry && state.audioLoaded){
           var seg = segment();
           start = seg.start + (idx/Math.max(1,state.entries.length))*seg.duration;
@@ -2500,22 +2950,36 @@
         refresh();
         seekTo(segment().start);
         if(state.audioLoaded && state.audioPreview){
-          setStatus("Nhạc online chỉ có bản nghe 30 giây nên đoạn được lấy trong 30 giây đó. Tải file nhạc full lên nếu muốn làm cả bài.","warn");
+          setStatus("Bản nghe online/nhạc nền chỉ dài khoảng 30 giây nên đoạn được lấy trong khoảng đó. Tải file nhạc full lên nếu muốn làm cả bài.","warn");
         }else{
           setStatus("Đã chọn toàn bộ phần lời đang có. Nếu đoạn quá dài, hãy chọn dòng điệp khúc rồi bấm “Lấy 21 giây”.","ok");
         }
       });
       els.fromLine.addEventListener("change",function(){
+        state.fromLineTouched = true;
         parseLyrics();
         var idx = parseInt(els.fromLine.value || "0",10) || 0;
         var entry = state.entries[idx];
         if(state.audioLoaded && state.audioPreview){
-          refresh();
+          refresh({autoSegment:true});
           seekTo(segment().start);
         }else if(entry && entry.time !== null){
-          seekTo(clamp(entry.time,segment().start,segment().end));
+          seekTo(clamp(entry.time + syncOffset(),segment().start,segment().end));
         }
       });
+
+      function setSyncOffset(value){
+        var v = clamp(Math.round(value*10)/10,-10,10);
+        els.syncOffset.value = String(v);
+        els.syncOffsetOut.textContent = (v > 0 ? "+" : "") + v.toFixed(1) + "s";
+        refresh();
+      }
+      els.syncOffset.addEventListener("input",function(){
+        setSyncOffset(num(els.syncOffset.value,0));
+      });
+      els.offsetMinus.addEventListener("click",function(){ setSyncOffset(syncOffset() - 0.5); });
+      els.offsetPlus.addEventListener("click",function(){ setSyncOffset(syncOffset() + 0.5); });
+      els.offsetReset.addEventListener("click",function(){ setSyncOffset(0); });
 
       document.addEventListener("keydown",function(ev){
         var tag = (ev.target && ev.target.tagName || "").toLowerCase();
