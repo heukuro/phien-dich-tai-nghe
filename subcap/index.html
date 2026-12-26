@@ -1,0 +1,175 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SubCap · Phụ đề + Lồng tiếng AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f1115;color:#e8eaed}
+header{padding:12px 16px;background:#171a21;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header b{font-size:20px}header span{color:#9aa0a6;font-size:13px}
+main{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;padding:14px;max-width:1400px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:#171a21;border:1px solid #262b36;border-radius:14px;padding:14px}
+video{width:100%;max-height:62vh;background:#000;border-radius:10px}
+button{background:#2b6cb0;color:#fff;border:0;border-radius:9px;padding:10px 14px;font-size:15px;cursor:pointer}
+button.ghost{background:#262b36}button.big{background:#c53030;font-size:17px;width:100%;padding:14px}
+input,select,textarea{background:#0f1115;color:#e8eaed;border:1px solid #333a48;border-radius:8px;padding:9px;font-size:14px;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+label{font-size:12px;color:#9aa0a6;display:block;margin:8px 0 4px}
+#status{white-space:pre-wrap;font-size:13px;color:#a0c4ff;min-height:20px;margin-top:8px}
+.cue{border:1px solid #262b36;border-radius:10px;padding:8px;margin:8px 0}
+.cue.on{border-color:#c53030;background:#1d1418}
+.cue .t{display:flex;gap:6px}.cue .t input{width:90px;flex:none}.cue textarea{margin-top:6px;min-height:38px}
+.small{font-size:12px;color:#9aa0a6}
+#sub{position:relative;text-align:center;font-size:20px;font-weight:700;text-shadow:0 2px 6px #000;min-height:30px;margin-top:6px}
+</style></head><body>
+<header><b>SubCap</b><span>Phụ đề + Lồng tiếng AI (Gemini TTS)</span></header>
+<main>
+<section class="card">
+<label>Video từ máy (quay màn hình phim)</label>
+<input type="file" id="file" accept="video/*,audio/*">
+<label>Hoặc dán link MP4</label>
+<div class="row"><input id="link" placeholder="https://.../video.mp4"><button class="ghost" id="loadLink" style="flex:none">Tải link</button></div>
+<div style="height:10px"></div>
+<video id="v" controls playsinline crossorigin="anonymous"></video>
+<div id="sub"></div>
+<label>Khóa Gemini (tự dán, chỉ lưu trên máy này)</label>
+<input id="key" type="password" placeholder="Dán key Gemini vào đây">
+<div class="row">
+<div><label>Giọng lồng tiếng</label><select id="voice">
+<option value="Charon">Nam trầm (Charon)</option><option value="Puck">Nam trẻ (Puck)</option>
+<option value="Fenrir">Nam mạnh (Fenrir)</option><option value="Kore" selected>Nữ rõ (Kore)</option>
+<option value="Aoede">Nữ nhẹ (Aoede)</option><option value="Leda">Nữ trẻ (Leda)</option></select></div>
+<div><label>Tốc độ đọc</label><select id="speed"><option value="0.85">Chậm</option><option value="1" selected>Bình thường</option><option value="1.15">Nhanh</option><option value="1.3">Rất nhanh</option></select></div>
+<div><label>Tiếng gốc khi lồng</label><select id="duck"><option value="0">Tắt hẳn</option><option value="0.12" selected>Nhỏ nền</option><option value="0.35">Vừa</option><option value="1">Giữ nguyên</option></select></div>
+</div>
+<div style="height:12px"></div>
+<button class="big" id="auto">🤖 Tự động hoá AI: chép lời → dịch → lồng tiếng</button>
+<div class="row" style="margin-top:8px">
+<button id="dubOnly">🎙 Chỉ tạo lồng tiếng</button>
+<button id="playDub" class="ghost">▶ Phát kèm lồng tiếng</button>
+<button id="exportBtn" class="ghost">⬇ Xuất video lồng tiếng</button>
+</div>
+<div id="status"></div>
+<p class="small">Có key Gemini: AI nghe thoại, dịch và tạo giọng lồng tiếng thật (tốn quota key của bạn, video dưới 18MB). Chưa có key: dùng giọng đọc của máy, không xuất được tiếng vào file.</p>
+</section>
+<section class="card">
+<div class="row"><button class="ghost" id="addCue">+ Thêm câu tại vị trí phát</button>
+<button class="ghost" id="impBtn">Nhập SRT</button><input type="file" id="imp" accept=".srt,.vtt" hidden></div>
+<div class="row" style="margin-top:8px"><button class="ghost" id="expSrt">Tải SRT</button><button class="ghost" id="expVtt">Tải VTT</button></div>
+<div id="cues"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), v=$('v');
+let cues=[], videoFile=null, dubAudio={}; // index -> {url,buffer}
+$('key').value=localStorage.getItem('subcap_gemini_key')||'';
+$('key').onchange=()=>localStorage.setItem('subcap_gemini_key',$('key').value.trim());
+const st=m=>{$('status').textContent=m};
+const fmt=s=>{s=Math.max(0,s||0);const m=Math.floor(s/60),x=(s%60).toFixed(1);return m+':'+String(x).padStart(4,'0')};
+const parseT=t=>{const p=String(t).trim().split(':').map(Number);return p.length===2?p[0]*60+p[1]:p[0]*3600+p[1]*60+(p[2]||0)};
+function render(){
+ $('cues').innerHTML=cues.map((c,i)=>`<div class="cue" id="cue${i}">
+ <div class="t"><input value="${fmt(c.start)}" onchange="cues[${i}].start=parseT(this.value)">
+ <input value="${fmt(c.end)}" onchange="cues[${i}].end=parseT(this.value)">
+ <button class="ghost" onclick="seek(${i})">▶</button>
+ <button class="ghost" onclick="speakCue(${i})">🔊</button>
+ <button class="ghost" onclick="delCue(${i})">✕</button></div>
+ <textarea placeholder="Lời gốc" oninput="cues[${i}].src=this.value">${c.src||''}</textarea>
+ <textarea placeholder="Tiếng Việt (lồng tiếng đọc câu này)" oninput="cues[${i}].vi=this.value">${c.vi||''}</textarea></div>`).join('')
+ ||'<p class="small">Chưa có câu phụ đề. Bấm Tự động hoá AI hoặc thêm câu.</p>';
+}
+window.seek=i=>{v.currentTime=cues[i].start;v.play()};
+window.delCue=i=>{cues.splice(i,1);dubAudio={};render()};
+$('addCue').onclick=()=>{const t=v.currentTime||0;cues.push({start:t,end:t+3,src:'',vi:''});cues.sort((a,b)=>a.start-b.start);render()};
+$('file').onchange=e=>{videoFile=e.target.files[0];if(videoFile){v.src=URL.createObjectURL(videoFile);st('Đã tải: '+videoFile.name)}};
+$('loadLink').onclick=()=>{if($('link').value.trim()){videoFile=null;v.src=$('link').value.trim();st('Đã tải link video.')}};
+v.ontimeupdate=()=>{const t=v.currentTime;let cur='';
+ cues.forEach((c,i)=>{const on=t>=c.start&&t<=c.end;const el=$('cue'+i);if(el)el.classList.toggle('on',on);if(on)cur=c.vi||c.src||''});
+ $('sub').textContent=cur;};
+function srtTime(s){const h=String(Math.floor(s/3600)).padStart(2,'0'),m=String(Math.floor(s%3600/60)).padStart(2,'0'),x=(s%60).toFixed(3).padStart(6,'0');return `${h}:${m}:${x.replace('.',',')}`}
+function download(name,text,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+$('expSrt').onclick=()=>download('subcap.srt',cues.map((c,i)=>`${i+1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.vi||c.src}\n`).join('\n'));
+$('expVtt').onclick=()=>download('subcap.vtt','WEBVTT\n\n'+cues.map(c=>`${srtTime(c.start).replace(',','.')} --> ${srtTime(c.end).replace(',','.')}\n${c.vi||c.src}\n`).join('\n'));
+$('impBtn').onclick=()=>$('imp').click();
+$('imp').onchange=async e=>{const txt=await e.target.files[0].text();cues=[];
+ txt.split(/\n\s*\n/).forEach(b=>{const lines=b.trim().split('\n');const ti=lines.findIndex(l=>l.includes('-->'));if(ti<0)return;
+ const[a,z]=lines[ti].split('-->');cues.push({start:parseT(a.replace(',','.')),end:parseT(z.replace(',','.')),src:'',vi:lines.slice(ti+1).join(' ')})});
+ render();st('Đã nhập '+cues.length+' câu.')};
+// ---- Gemini ----
+async function gemini(model,parts,gen){const key=$('key').value.trim();if(!key)throw new Error('Chưa có key Gemini');
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+ {method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+  body:JSON.stringify({contents:[{parts}],generationConfig:gen||{}})});
+ const d=await r.json();if(!r.ok)throw new Error(d.error?.message||('Gemini lỗi '+r.status));return d;}
+const b64=file=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
+async function transcribeTranslate(){
+ if(!videoFile)throw new Error('Cần chọn file video từ máy để AI nghe thoại (link không gửi được).');
+ if(videoFile.size>18*1024*1024)throw new Error('Video trên 18MB, cắt ngắn lại rồi thử.');
+ st('AI đang nghe thoại + dịch tiếng Việt…');
+ const data=await b64(videoFile);
+ const d=await gemini('gemini-2.5-flash',[{inline_data:{mime_type:videoFile.type||'video/mp4',data}},
+ {text:'Nghe thoại trong video, chép lời gốc và dịch sang tiếng Việt tự nhiên kiểu phim ngắn. Trả về DUY NHẤT JSON mảng: [{"start":giây,"end":giây,"src":"lời gốc","vi":"tiếng Việt"}]. Chia câu ngắn 2-5 giây, đúng mốc thời gian.'}],
+ {responseMimeType:'application/json'});
+ const txt=d.candidates[0].content.parts.map(p=>p.text||'').join('');
+ cues=JSON.parse(txt.replace(/```json|```/g,'')).filter(c=>c.vi||c.src);render();
+ st('Đã chép + dịch '+cues.length+' câu.');}
+function pcmToWav(b64pcm,rate=24000){const bin=atob(b64pcm),n=bin.length,buf=new ArrayBuffer(44+n),dv=new DataView(buf);
+ const ws=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+ ws(0,'RIFF');dv.setUint32(4,36+n,true);ws(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);
+ dv.setUint16(22,1,true);dv.setUint32(24,rate,true);dv.setUint32(28,rate*2,true);dv.setUint16(32,2,true);
+ dv.setUint16(34,16,true);ws(36,'data');dv.setUint32(40,n,true);
+ for(let i=0;i<n;i++)dv.setUint8(44+i,bin.charCodeAt(i));return new Blob([buf],{type:'audio/wav'})}
+async function makeDub(){
+ const list=cues.map((c,i)=>[c,i]).filter(([c])=>(c.vi||'').trim());
+ if(!list.length)throw new Error('Chưa có câu tiếng Việt nào để lồng.');
+ dubAudio={};
+ if(!$('key').value.trim()){st('Chưa có key: sẽ dùng giọng đọc của máy khi phát.');return}
+ const speedTxt={'0.85':'đọc chậm rãi','1':'đọc tốc độ tự nhiên','1.15':'đọc nhanh','1.3':'đọc rất nhanh'}[$('speed').value];
+ for(let k=0;k<list.length;k++){const[c,i]=list[k];
+  st(`Gemini TTS đang tạo giọng ${k+1}/${list.length}…`);
+  const d=await gemini('gemini-2.5-flash-preview-tts',
+   [{text:`Đọc tiếng Việt ${speedTxt}, giọng phim ngắn truyền cảm: ${c.vi}`}],
+   {responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:$('voice').value}}}});
+  const part=d.candidates[0].content.parts.find(p=>p.inlineData||p.inline_data);
+  const data=(part.inlineData||part.inline_data).data;
+  const blob=pcmToWav(data);dubAudio[i]={url:URL.createObjectURL(blob),blob};}
+ st('Xong lồng tiếng '+list.length+' câu bằng Gemini TTS. Bấm Phát kèm lồng tiếng.');}
+window.speakCue=i=>{const c=cues[i];if(dubAudio[i]){new Audio(dubAudio[i].url).play();return}
+ const u=new SpeechSynthesisUtterance(c.vi||c.src);u.lang='vi-VN';u.rate=+$('speed').value;speechSynthesis.speak(u)};
+let playTimer=null;
+$('playDub').onclick=()=>{v.volume=+$('duck').value;v.currentTime=0;v.play();const played=new Set();
+ clearInterval(playTimer);playTimer=setInterval(()=>{if(v.paused||v.ended){if(v.ended)clearInterval(playTimer);return}
+  cues.forEach((c,i)=>{if(!played.has(i)&&v.currentTime>=c.start&&v.currentTime<c.end){played.add(i);speakCue(i)}})},150);
+ st('Đang phát kèm lồng tiếng, tiếng gốc đã giảm.')};
+$('dubOnly').onclick=async()=>{try{await makeDub()}catch(e){st('Lỗi: '+e.message)}};
+$('auto').onclick=async()=>{try{
+ if($('key').value.trim()){await transcribeTranslate();await makeDub();$('playDub').click()}
+ else st('Chưa có key Gemini: dán key để AI tự chép lời, dịch và lồng tiếng. Không key thì nhập SRT rồi bấm Phát kèm lồng tiếng bằng giọng máy.');
+}catch(e){st('Lỗi: '+e.message)}};
+// ---- Export with burned subs + dubbed audio ----
+$('exportBtn').onclick=async()=>{try{
+ if(!Object.keys(dubAudio).length)throw new Error('Cần tạo lồng tiếng Gemini trước mới xuất được tiếng vào file (giọng máy không ghi được).');
+ st('Đang xuất video, phát hết video một lượt, đừng tắt trang…');
+ const canvas=document.createElement('canvas');canvas.width=v.videoWidth||720;canvas.height=v.videoHeight||1280;
+ const ctx=canvas.getContext('2d');const ac=new AudioContext();
+ const dest=ac.createMediaStreamDestination();
+ try{const src=ac.createMediaElementSource(v);const g=ac.createGain();g.gain.value=+$('duck').value;src.connect(g);g.connect(dest);g.connect(ac.destination)}catch(e){}
+ const stream=new MediaStream([...canvas.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ const rec=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm'});
+ const chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=()=>{const blob=new Blob(chunks,{type:rec.mimeType});const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='subcap-long-tieng.'+(rec.mimeType.includes('mp4')?'mp4':'webm');a.click();
+  st('Đã xuất xong video lồng tiếng + phụ đề cháy.')};
+ const buffers={};for(const i in dubAudio)buffers[i]=await ac.decodeAudioData(await dubAudio[i].blob.arrayBuffer());
+ v.currentTime=0;await v.play();rec.start();const played=new Set();
+ const draw=()=>{if(v.ended){rec.stop();return}
+  ctx.drawImage(v,0,0,canvas.width,canvas.height);
+  const t=v.currentTime,cur=cues.find(c=>t>=c.start&&t<=c.end);
+  if(cur){ctx.font=`bold ${Math.round(canvas.width/18)}px system-ui`;ctx.textAlign='center';
+   ctx.lineWidth=6;ctx.strokeStyle='#000';ctx.fillStyle='#fff';
+   const txt=cur.vi||cur.src;ctx.strokeText(txt,canvas.width/2,canvas.height-40,canvas.width-40);
+   ctx.fillText(txt,canvas.width/2,canvas.height-40,canvas.width-40)}
+  cues.forEach((c,i)=>{if(buffers[i]&&!played.has(i)&&t>=c.start){played.add(i);
+   const s=ac.createBufferSource();s.buffer=buffers[i];s.connect(dest);s.connect(ac.destination);s.start()}});
+  requestAnimationFrame(draw)};draw();
+}catch(e){st('Lỗi xuất: '+e.message)}};
+render();
+</script></body></html>
