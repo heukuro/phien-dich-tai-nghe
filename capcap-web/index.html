@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>CapCap Web · Dịch & Lồng Tiếng AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0}
+:root{--bg:#070d18;--panel:#0e1626;--panel2:#121e33;--line:#1e2c47;--txt:#e8eef9;--mut:#8fa3c0;--teal:#2dd4bf;--green:#34d399;--cyan:#22d3ee;--pink:#f472b6;--amber:#fbbf24;--red:#fb7185}
+body{background:var(--bg);color:var(--txt);font-family:"Be Vietnam Pro",system-ui,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:38px;cursor:pointer}
+.mono{font-family:"JetBrains Mono",monospace}
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0a1220;border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:19px;letter-spacing:-.02em}
+.logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--teal),#0ea5e9);display:grid;place-items:center;color:#04211c;font-size:18px}
+.logo small{display:block;font-size:10.5px;color:var(--mut);font-weight:600;letter-spacing:.04em}
+#projName{background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 10px;font-weight:700;min-width:0;flex:0 1 240px}
+#projName:hover,#projName:focus{border-color:var(--line);background:var(--panel);outline:none}
+.badge{font-size:11px;font-weight:800;padding:5px 9px;border-radius:99px;background:#12312c;color:var(--teal);border:1px solid #1c4a42}
+.top .sp{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:700;font-size:13.5px}
+.btn:hover{border-color:#33507e}
+.btn.primary{background:linear-gradient(135deg,#14b8a6,#0284c7);border:none;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* layout */
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr) 300px;gap:10px;padding:10px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}
+.panel h3{margin:0 0 10px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+/* auto hero */
+.auto{background:linear-gradient(160deg,#0c2b2a,#0e1a30 65%);border:1px solid #1c4a42;border-radius:14px;padding:14px;margin-bottom:10px}
+.auto h2{margin:0 0 4px;font-size:17px;line-height:1.3}
+.auto p{margin:0 0 12px;color:var(--mut);font-size:12.5px;line-height:1.55}
+#autoBtn{width:100%;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:900;color:#03211b;background:linear-gradient(135deg,#5eead4,#2dd4bf 45%,#38bdf8);box-shadow:0 8px 24px rgba(45,212,191,.28)}
+#autoBtn:disabled{opacity:.55;box-shadow:none}
+.drop{border:1.5px dashed #2c4468;border-radius:12px;padding:14px;text-align:center;color:var(--mut);font-size:13px;margin-bottom:10px;transition:.15s}
+.drop.over{border-color:var(--teal);background:#0c2422;color:var(--txt)}
+.drop b{color:var(--txt)}
+.linkrow{display:flex;gap:7px;margin-bottom:10px}
+.linkrow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+.steps li{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--mut);padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid transparent}
+.steps li .ic{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;background:#1a2947;font-size:11px;font-weight:800}
+.steps li.run{color:var(--txt);border-color:#1c4a42}
+.steps li.run .ic{background:var(--teal);color:#03211b;animation:pulse 1s infinite}
+.steps li.done{color:#b7f4e4}.steps li.done .ic{background:#14532d;color:#86efac}
+.steps li.err{color:#fecdd3}.steps li.err .ic{background:#4c0519;color:#fda4af}
+.steps li small{display:block;color:var(--mut);font-size:11.5px;margin-top:1px}
+@keyframes pulse{50%{transform:scale(1.18)}}
+.bar{height:8px;background:#16233c;border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--cyan));transition:width .3s}
+#log{font-size:11.5px;color:var(--mut);line-height:1.6;margin-top:9px;max-height:110px;overflow:auto;white-space:pre-wrap}
+/* preview */
+.stage{background:#05080f;border:1px solid var(--line);border-radius:14px;padding:12px}
+.screen{position:relative;margin:0 auto;background:#000;border-radius:10px;overflow:hidden;max-height:62vh;aspect-ratio:16/9;width:100%}
+.screen.vert{aspect-ratio:9/16;width:min(100%,380px)}
+video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);padding:24px;font-size:14px;line-height:1.6;background:radial-gradient(600px 300px at 50% 30%,#12233f,#05080f)}
+.empty .big{font-size:44px;margin-bottom:8px}
+#blurBox{position:absolute;left:4%;right:4%;display:none;backdrop-filter:blur(14px);background:rgba(10,16,28,.35);border:1px dashed rgba(45,212,191,.5);border-radius:6px;pointer-events:none}
+#subOverlay{position:absolute;left:5%;right:5%;text-align:center;pointer-events:none;font-weight:800;line-height:1.35;text-shadow:0 2px 6px #000,0 0 3px #000;white-space:pre-wrap}
+#subOverlay .bg{background:rgba(0,0,0,.62);padding:2px 10px;border-radius:7px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.transport{display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+.transport .time{font-size:12.5px;color:var(--mut)}
+input[type=range]{accent-color:var(--teal);min-height:32px}
+#seek{flex:1;min-width:110px}
+.chiprow{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:7px 12px;font-size:12.5px;font-weight:700;min-height:36px}
+.chip.on{background:#12312c;border-color:#1c4a42;color:var(--teal)}
+/* timeline */
+.timeline{margin:0 10px 10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tl-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+.tl-head h3{margin:0;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-right:auto}
+.track{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;margin-top:6px}
+.track .lab{font-size:11px;font-weight:800;color:var(--mut)}
+.lane{position:relative;height:34px;background:#0a1322;border:1px solid #182740;border-radius:8px;overflow:hidden}
+.lane.tall{height:42px}
+.clip{position:absolute;top:3px;bottom:3px;border-radius:6px;font-size:10.5px;font-weight:700;padding:3px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#04150e;cursor:pointer;border:1px solid rgba(255,255,255,.25)}
+.clip.v{background:linear-gradient(180deg,#4ade80,#22c55e)}
+.clip.a{background:linear-gradient(180deg,#67e8f9,#06b6d4)}
+.clip.t{background:linear-gradient(180deg,#f9a8d4,#ec4899);color:#2b0716}
+.clip.sel{outline:2px solid #fff;z-index:2}
+#playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 8px #fff;z-index:3;pointer-events:none}
+.ruler{position:relative;height:16px;margin-left:52px;color:var(--mut);font-size:10px}
+.ruler span{position:absolute;transform:translateX(-50%)}
+/* cue list */
+.cues{display:grid;gap:8px;max-height:52vh;overflow:auto;padding-right:2px}
+.cue{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 10px;cursor:pointer}
+.cue.sel{border-color:var(--teal)}
+.cue.live{border-color:var(--amber);background:#241d0d}
+.cue .meta{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--mut);margin-bottom:5px}
+.cue .meta b{color:var(--teal)}
+.cue textarea{width:100%;background:transparent;border:none;resize:vertical;min-height:34px;font-size:13.5px;line-height:1.45;padding:2px 0}
+.cue textarea:focus{outline:none}
+.cue .orig{font-size:12px;color:var(--mut);line-height:1.45;border-top:1px dashed #24365a;padding-top:5px;margin-top:3px}
+.cue .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.mini{min-height:32px;padding:4px 9px;font-size:11.5px;border-radius:8px;background:#0b1526;border:1px solid var(--line);font-weight:700}
+/* inspector */
+.tabs{display:flex;gap:5px;margin-bottom:12px}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--panel2);border-radius:9px;font-weight:800;font-size:12.5px;padding:8px 2px}
+.tabs button.on{background:#12312c;color:var(--teal);border-color:#1c4a42}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:5px}
+.field select,.field input[type=text],.field input[type=password]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:13.5px}
+.field input[type=range]{width:100%}
+.field .val{float:right;color:var(--teal)}
+.switch{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;padding:7px 0;cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:var(--teal)}
+.note{font-size:11.5px;color:var(--mut);line-height:1.6}
+.presetrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.preset{border:1px solid var(--line);background:#05080f;border-radius:10px;padding:10px 4px;font-weight:900;font-size:13px;text-align:center}
+.preset.on{border-color:var(--teal)}
+.swatches{display:flex;gap:7px}
+.sw{width:36px;height:36px;border-radius:9px;border:2px solid var(--line);padding:0}
+.sw.on{border-color:#fff}
+details{margin-top:10px}
+summary{font-weight:800;font-size:13px;cursor:pointer;padding:8px 0}
+.exportbox{display:grid;gap:8px}
+#dlRow{display:none;gap:8px;flex-wrap:wrap}
+#dlRow a{background:#14532d;color:#bbf7d0;text-decoration:none;font-weight:800;font-size:13.5px;padding:11px 14px;border-radius:10px}
+footer{color:var(--mut);font-size:11.5px;text-align:center;padding:6px 16px 22px;line-height:1.7}
+footer a{color:var(--teal)}
+@media(max-width:1080px){.layout{grid-template-columns:1fr 1fr}.col-mid{grid-column:1/-1;order:-1}}
+@media(max-width:680px){.layout{grid-template-columns:1fr;padding:8px}.screen{max-height:56vh}.cues{max-height:none}.top{gap:7px}#projName{flex-basis:150px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><span class="mark">▶</span><span>CapCap Web<small>DỊCH · LỒNG TIẾNG · XUẤT VIDEO</small></span></div>
+  <input id="projName" value="Phim ngắn tập 1" aria-label="Tên dự án">
+  <span class="badge" id="ratioBadge">16:9</span>
+  <span class="sp"></span>
+  <button class="btn" id="keyBtn">🔑 Khóa Gemini AI</button>
+  <button class="btn primary" id="exportTop">⬇ Xuất video</button>
+</header>
+
+<div class="layout">
+  <!-- LEFT: automation + cues -->
+  <div>
+    <section class="auto">
+      <h2>🤖 Tự động hoá bằng AI</h2>
+      <p>Thả video vào, bấm 1 nút: AI chép lời (OCR phụ đề Trung + nghe thoại) → dịch tiếng Việt → lồng tiếng → gắn phụ đề cháy → xuất video. Không cần chỉnh tay.</p>
+      <div class="drop" id="drop"><b>Kéo thả video vào đây</b><br>hoặc bấm để chọn file MP4 / WebM / MOV<br><span style="font-size:11.5px">Quay màn hình phim Hồng Quả, Douyin… đều được</span></div>
+      <input type="file" id="fileIn" accept="video/*" hidden>
+      <div class="linkrow"><input id="linkIn" placeholder="…hoặc dán link MP4 / M3U8"><button class="btn" id="linkBtn">Mở</button></div>
+      <button id="autoBtn">✨ TỰ ĐỘNG HOÁ BẰNG AI</button>
+      <div class="bar" id="bar"><i></i></div>
+      <ol class="steps" id="steps">
+        <li data-s="prep"><span class="ic">1</span><span>Chuẩn bị video<small>Nhận diện khổ dọc 9:16 / ngang 16:9</small></span></li>
+        <li data-s="stt"><span class="ic">2</span><span>Chép lời<small>OCR phụ đề gốc + AI nghe thoại</small></span></li>
+        <li data-s="trans"><span class="ic">3</span><span>Dịch AI tiếng Việt<small>Giữ xưng hô phim tu tiên / ngắn tập</small></span></li>
+        <li data-s="tts"><span class="ic">4</span><span>Lồng tiếng<small>Giọng Việt đọc khớp từng câu, hạ tiếng gốc</small></span></li>
+        <li data-s="sub"><span class="ic">5</span><span>Phụ đề cháy + che chữ gốc<small>Blur vùng phụ đề Trung, gắn chữ Việt</small></span></li>
+        <li data-s="exp"><span class="ic">6</span><span>Xuất video<small>File WebM tải về máy, đăng TikTok/YouTube</small></span></li>
+      </ol>
+      <div id="log"></div>
+    </section>
+
+    <section class="panel">
+      <h3>Phụ đề · <span id="cueCount">0 câu</span></h3>
+      <div class="chiprow" style="margin:0 0 10px">
+        <button class="chip" id="addCue">＋ Thêm câu</button>
+        <button class="chip" id="importSub">⇪ Nhập SRT/VTT</button>
+        <input type="file" id="subIn" accept=".srt,.vtt,.txt" hidden>
+        <button class="chip" id="undoBtn">↩ Hoàn tác</button>
+        <button class="chip" id="clearCues">Xoá hết</button>
+      </div>
+      <div class="cues" id="cues"></div>
+    </section>
+  </div>
+
+  <!-- CENTER: preview -->
+  <div class="col-mid">
+    <section class="stage">
+      <div class="screen" id="screen">
+        <video id="vid" playsinline crossorigin="anonymous"></video>
+        <div class="empty" id="empty"><div><div class="big">🎬</div><b>Chưa có video</b><br>Thả file quay màn hình phim vào ô tải video,<br>rồi bấm <b style="color:var(--teal)">Tự động hoá bằng AI</b></div></div>
+        <div id="blurBox"></div>
+        <div id="subOverlay"></div>
+      </div>
+      <div class="transport">
+        <button class="btn" id="playBtn">▶ Phát</button>
+        <span class="time mono" id="timeLab">00:00 / 00:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Tua video">
+        <select id="speed" class="btn" aria-label="Tốc độ"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+      </div>
+      <div class="chiprow">
+        <button class="chip on" id="tgSub">Phụ đề Việt</button>
+        <button class="chip on" id="tgDub">Lồng tiếng Việt</button>
+        <button class="chip on" id="tgBlur">Che chữ gốc</button>
+        <button class="chip" id="tgOrig">Song ngữ</button>
+        <button class="chip" id="ratioBtn">Khổ: Tự động</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- RIGHT: inspector -->
+  <div>
+    <section class="panel">
+      <div class="tabs" role="tablist">
+        <button data-tab="voice" class="on">Giọng</button>
+        <button data-tab="text">Chữ</button>
+        <button data-tab="video">Video</button>
+        <button data-tab="out">Xuất</button>
+      </div>
+
+      <div data-pane="voice">
+        <div class="field"><label>Ngôn ngữ gốc</label>
+          <select id="srcLang"><option value="zh" selected>Trung (phim ngắn / tu tiên)</option><option value="ja">Nhật</option><option value="ko">Hàn</option><option value="en">Anh</option><option value="vi">Việt (chỉ lồng tiếng lại)</option></select></div>
+        <div class="field"><label>Giọng lồng tiếng</label>
+          <select id="voiceSel">
+            <option value="Aoede">Nữ · Aoede (mềm, thuyết minh)</option>
+            <option value="Kore" selected>Nữ · Kore (rõ, chắc)</option>
+            <option value="Leda">Nữ · Leda (trẻ)</option>
+            <option value="Puck">Nam · Puck (năng lượng)</option>
+            <option value="Charon">Nam · Charon (trầm)</option>
+            <option value="Fenrir">Nam · Fenrir (mạnh)</option>
+          </select></div>
+        <div class="field"><label>Tốc độ đọc <span class="val" id="rateVal">1.00×</span></label>
+          <input type="range" id="rate" min="0.8" max="1.4" step="0.05" value="1"></div>
+        <div class="field"><label>Tiếng gốc / nhạc nền còn lại <span class="val" id="bgmVal">18%</span></label>
+          <input type="range" id="bgm" min="0" max="100" value="18"></div>
+        <button class="btn" id="testVoice" style="width:100%">🔊 Nghe thử giọng</button>
+        <p class="note">Có khóa Gemini: giọng AI thật, trộn thẳng vào file xuất. Không có khóa: dùng giọng đọc của máy khi xem trước, file xuất giữ tiếng gốc + phụ đề cháy.</p>
+      </div>
+
+      <div data-pane="text" hidden>
+        <div class="field"><label>Kiểu phụ đề</label>
+          <div class="presetrow">
+            <button class="preset on" data-preset="classic" style="color:#fff">Phim</button>
+            <button class="preset" data-preset="yellow" style="color:#fde047">Vàng</button>
+            <button class="preset" data-preset="tiktok" style="color:#5eead4">TikTok</button>
+          </div></div>
+        <div class="field"><label>Màu chữ</label>
+          <div class="swatches" id="swatches">
+            <button class="sw on" data-c="#ffffff" style="background:#fff" aria-label="Trắng"></button>
+            <button class="sw" data-c="#fde047" style="background:#fde047" aria-label="Vàng"></button>
+            <button class="sw" data-c="#5eead4" style="background:#5eead4" aria-label="Ngọc"></button>
+            <button class="sw" data-c="#f9a8d4" style="background:#f9a8d4" aria-label="Hồng"></button>
+          </div></div>
+        <div class="field"><label>Cỡ chữ <span class="val" id="fsVal">26</span></label>
+          <input type="range" id="fontSize" min="16" max="44" value="26"></div>
+        <div class="field"><label>Vị trí từ đáy <span class="val" id="posVal">7%</span></label>
+          <input type="range" id="subPos" min="2" max="40" value="7"></div>
+        <label class="switch"><input type="checkbox" id="subBg" checked> Nền đen sau chữ</label>
+        <div class="field" style="margin-top:8px"><label>Vùng che chữ gốc (từ đáy) <span class="val" id="blurVal">4–16%</span></label>
+          <input type="range" id="blurPos" min="0" max="40" value="4"></div>
+      </div>
+
+      <div data-pane="video" hidden>
+        <div class="field"><label>Zoom <span class="val" id="zoomVal">1.0×</span></label>
+          <input type="range" id="zoom" min="1" max="2.5" step="0.05" value="1"></div>
+        <div class="field"><label>Độ sáng <span class="val" id="briVal">100%</span></label>
+          <input type="range" id="bright" min="60" max="140" value="100"></div>
+        <div class="field"><label>Tương phản <span class="val" id="conVal">100%</span></label>
+          <input type="range" id="contrast" min="60" max="150" value="100"></div>
+        <div class="field"><label>Bão hoà màu <span class="val" id="satVal">100%</span></label>
+          <input type="range" id="sat" min="0" max="200" value="100"></div>
+        <label class="switch"><input type="checkbox" id="flip"> Lật ngang (tránh trùng lặp)</label>
+        <label class="switch"><input type="checkbox" id="hookOn"> Dòng hook đầu video</label>
+        <div class="field"><input type="text" id="hookText" placeholder="Vd: Nghịch tập lật kèo · Phần 1"></div>
+      </div>
+
+      <div data-pane="out" hidden>
+        <div class="exportbox">
+          <label class="switch"><input type="checkbox" id="autoExport" checked> Tự xuất video khi AI làm xong</label>
+          <button class="btn primary" id="exportBtn" style="padding:13px">⬇ Xuất video (WebM)</button>
+          <button class="btn" id="srtBtn">Tải phụ đề .SRT tiếng Việt</button>
+          <button class="btn" id="vttBtn">Tải phụ đề .VTT</button>
+          <button class="btn" id="txtBtn">Tải kịch bản .TXT (gốc + dịch)</button>
+          <div id="dlRow"></div>
+          <p class="note">Xuất chạy theo thời gian thật của video (video 60 giây → chờ ~60 giây) để trộn giọng lồng tiếng khớp từng câu. Đừng tắt tab lúc đang xuất.</p>
+        </div>
+      </div>
+
+      <details id="keyBox">
+        <summary>🔑 Khóa Gemini AI (khuyên dùng)</summary>
+        <div class="field" style="margin-top:8px">
+          <input type="password" id="apiKey" placeholder="Dán khóa Gemini của bạn…" autocomplete="off">
+        </div>
+        <p class="note">Khóa chỉ giữ trong phiên này, gửi thẳng tới Google để chép lời + dịch + tạo giọng. Không khóa vẫn chạy: OCR chữ trên hình + dịch máy + giọng của máy. Lấy khóa miễn phí tại aistudio.google.com/apikey.</p>
+      </details>
+    </section>
+  </div>
+</div>
+
+<!-- TIMELINE -->
+<section class="timeline">
+  <div class="tl-head">
+    <h3>Timeline</h3>
+    <button class="mini" id="splitBtn">✂ Tách câu tại đầu phát</button>
+    <button class="mini" id="mergeBtn">⛓ Gộp với câu sau</button>
+    <span class="note" id="tlInfo">Bấm vào đoạn để nhảy tới câu đó</span>
+  </div>
+  <div class="ruler" id="ruler"></div>
+  <div class="track"><span class="lab">V1</span><div class="lane" id="laneV"></div></div>
+  <div class="track"><span class="lab">T1</span><div class="lane tall" id="laneT"></div></div>
+  <div class="track"><span class="lab">A1</span><div class="lane" id="laneA"></div></div>
+</section>
+
+<footer>Bản web theo quy trình của <a href="https://github.com/notepower2k1/CapCap/tree/main" target="_blank" rel="noopener">CapCap</a> (Apache-2.0) · Mọi xử lý chạy ngay trên máy của bạn, video không tải lên máy chủ nào ngoài Google khi bạn dán khóa Gemini.</footer>
+
+<script>
+"use strict";
+var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var vid=$("#vid"), cues=[], sel=-1, histStack=[], audioBufs={}, fileObj=null, busy=false, exporting=false;
+var opts={sub:true,dub:true,blur:true,bilingual:false,ratio:"auto"};
+var style={color:"#ffffff",size:26,pos:7,bg:true,blurBottom:4,zoom:1,bright:100,contrast:100,sat:100,flip:false};
+
+function fmt(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),s=Math.floor(t%60);return (m<10?"0":"")+m+":"+(s<10?"0":"")+s}
+function fmtMs(t){var h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;function p(n,l){n=String(n);while(n.length<l)n="0"+n;return n}return p(h,2)+":"+p(m,2)+":"+p(s.toFixed(3).replace(".",","),6)}
+function dur(){return isFinite(vid.duration)&&vid.duration>0?vid.duration:(cues.length?cues[cues.length-1].end+2:60)}
+function log(m){var el=$("#log");el.textContent+=(el.textContent?"\n":"")+m;el.scrollTop=el.scrollHeight}
+function setStep(name,state,detail){var li=document.querySelector('[data-s="'+name+'"]');if(!li)return;li.className=state||"";li.querySelector(".ic").textContent=state==="done"?"✓":state==="err"?"!":li.querySelector(".ic").textContent.replace(/[✓!]/g,"")||"";if(detail){var sm=li.querySelector("small");if(sm)sm.textContent=detail}}
+function progress(p){var b=$("#bar");b.style.display=p==null?"none":"block";if(p!=null)b.querySelector("i").style.width=Math.round(p*100)+"%"}
+function snapshot(){histStack.push(JSON.stringify(cues));if(histStack.length>40)histStack.shift()}
+
+/* ---------- cues UI ---------- */
+function renderCues(){
+  $("#cueCount").textContent=cues.length+" câu";
+  var box=$("#cues");box.innerHTML="";
+  if(!cues.length){box.innerHTML='<p class="note">Chưa có câu nào. Bấm Tự động hoá bằng AI, hoặc nhập file SRT.</p>'}
+  cues.forEach(function(c,i){
+    var d=document.createElement("div");d.className="cue"+(i===sel?" sel":"");d.dataset.i=i;
+    d.innerHTML='<div class="meta"><b>#'+(i+1)+'</b><span class="mono">'+fmt(c.start)+" → "+fmt(c.end)+'</span><span style="margin-left:auto">'+(audioBufs[i]?"🎙 đã có giọng":"")+'</span></div>';
+    var ta=document.createElement("textarea");ta.value=c.vi||"";ta.placeholder="Câu tiếng Việt…";ta.rows=2;
+    ta.addEventListener("input",function(){c.vi=ta.value;delete audioBufs[i];renderTimeline();updateOverlay()});
+    ta.addEventListener("focus",function(){select(i,false)});
+    d.appendChild(ta);
+    if(c.orig){var o=document.createElement("div");o.className="orig";o.textContent=c.orig;d.appendChild(o)}
+    var acts=document.createElement("div");acts.className="acts";
+    [["▶ Nghe câu",function(){seekTo(c.start);vid.play();speakCue(i)}],
+     ["🎙 Tạo giọng",function(){makeVoice(i)}],
+     ["＋0.5s",function(){snapshot();c.end+=0.5;renderAll()}],
+     ["🗑",function(){snapshot();cues.splice(i,1);audioBufs={};renderAll()}]
+    ].forEach(function(pair){var b=document.createElement("button");b.className="mini";b.textContent=pair[0];b.onclick=function(e){e.stopPropagation();pair[1]()};acts.appendChild(b)});
+    d.appendChild(acts);
+    d.onclick=function(){select(i,true)};
+    box.appendChild(d);
+  });
+  renderTimeline();
+}
+function renderTimeline(){
+  var D=dur();
+  var ruler=$("#ruler");ruler.innerHTML="";
+  var step=D>300?60:D>120?30:D>60?10:5;
+  for(var t=0;t<=D;t+=step){var s=document.createElement("span");s.style.left=(t/D*100)+"%";s.textContent=fmt(t);ruler.appendChild(s)}
+  function lane(id,cls,label){
+    var el=$(id);el.innerHTML="";
+    if(cls==="v"){var c=document.createElement("div");c.className="clip v";c.style.left="0";c.style.width="100%";c.textContent="🎬 "+($("#projName").value||"Video");el.appendChild(c)}
+    cues.forEach(function(c,i){
+      if(cls==="v")return;
+      var d=document.createElement("div");d.className="clip "+cls+(i===sel?" sel":"");
+      d.style.left=(c.start/D*100)+"%";d.style.width=Math.max(1.2,(c.end-c.start)/D*100)+"%";
+      d.textContent=label(c,i);d.title=(c.vi||c.orig||"");
+      d.onclick=function(){select(i,true)};
+      el.appendChild(d);
+    });
+    var ph=document.createElement("div");ph.id="playhead";ph.style.left=(vid.currentTime/D*100)+"%";el.appendChild(ph);
+  }
+  lane("#laneV","v",function(){return""});
+  lane("#laneT","t",function(c){return c.vi||c.orig||"…"});
+  lane("#laneA","a",function(c,i){return audioBufs[i]?"🎙 giọng Việt":"♪ nền"});
+}
+function renderAll(){renderCues();updateOverlay()}
+function select(i,seek){sel=i;$$(".cue").forEach(function(el,j){el.classList.toggle("sel",j===i)});renderTimeline();if(seek&&cues[i])seekTo(cues[i].start)}
+function seekTo(t){vid.currentTime=Math.max(0,Math.min(t,dur()-0.05));stopDub();updateOverlay()}
+
+/* ---------- preview ---------- */
+function curCue(t){for(var i=0;i<cues.length;i++)if(t>=cues[i].start&&t<cues[i].end)return i;return -1}
+function updateOverlay(){
+  var t=vid.currentTime,i=curCue(t),ov=$("#subOverlay");
+  var scr=$("#screen"),scale=scr.clientWidth/720;
+  ov.style.bottom=style.pos+"%";ov.style.fontSize=Math.max(13,style.size*Math.max(.55,scale))+"px";ov.style.color=style.color;
+  var txt="";
+  if(opts.sub&&i>=0&&vid.src){txt=cues[i].vi||"";if(opts.bilingual&&cues[i].orig)txt=(cues[i].orig+"\n"+txt)}
+  if($("#hookOn").checked&&t<3.5&&$("#hookText").value)txt=$("#hookText").value+(txt?"\n"+txt:"");
+  ov.innerHTML=txt?(style.bg?'<span class="bg"></span>':""):"";
+  if(txt){(style.bg?ov.firstChild:ov).textContent=txt}
+  var bb=$("#blurBox");
+  bb.style.display=opts.blur&&vid.src?"block":"none";
+  bb.style.bottom=style.blurBottom+"%";bb.style.height="12%";
+  $("#timeLab").textContent=fmt(t)+" / "+fmt(dur());
+  if(!exporting)$("#seek").value=dur()?Math.round(t/dur()*1000):0;
+  $$(".cue").forEach(function(el,j){el.classList.toggle("live",j===i)});
+  $$("#playhead").forEach(function(ph){ph.style.left=(t/dur()*100)+"%"});
+}
+var lastSpoken=-1;
+vid.addEventListener("timeupdate",function(){
+  updateOverlay();
+  if(opts.dub&&!vid.paused&&!exporting){
+    var i=curCue(vid.currentTime);
+    if(i>=0&&i!==lastSpoken){lastSpoken=i;if(audioBufs[i])playBuf(i,0);else speakCue(i)}
+    if(i<0)lastSpoken=-1;
+  }
+});
+vid.addEventListener("loadedmetadata",function(){
+  $("#empty").style.display="none";
+  var vert=vid.videoHeight>vid.videoWidth;
+  applyRatio(vert);
+  log("Video "+vid.videoWidth+"×"+vid.videoHeight+" · "+fmt(vid.duration)+" · "+(vert?"dọc 9:16":"ngang 16:9"));
+  renderAll();
+});
+vid.addEventListener("play",function(){$("#playBtn").textContent="⏸ Tạm dừng";applyVolume()});
+vid.addEventListener("pause",function(){$("#playBtn").textContent="▶ Phát";stopDub();if(window.speechSynthesis)speechSynthesis.cancel();lastSpoken=-1});
+vid.addEventListener("ended",function(){$("#playBtn").textContent="▶ Phát"});
+function applyRatio(vert){
+  if(opts.ratio==="9:16")vert=true;if(opts.ratio==="16:9")vert=false;
+  $("#screen").classList.toggle("vert",!!vert);
+  $("#ratioBadge").textContent=vert?"9:16 · dọc":"16:9 · ngang";
+  updateOverlay();
+}
+function applyVolume(){vid.volume=opts.dub?Number($("#bgm").value)/100:1}
+$("#playBtn").onclick=function(){if(!vid.src){log("Chưa có video — thả file vào trước nhé.");return}vid.paused?vid.play():vid.pause()};
+$("#seek").addEventListener("input",function(e){seekTo(e.target.value/1000*dur())});
+$("#speed").onchange=function(e){vid.playbackRate=Number(e.target.value)};
+function toggleChip(id,key,fn){$(id).onclick=function(){opts[key]=!opts[key];$(id).classList.toggle("on",opts[key]);if(fn)fn();updateOverlay()}}
+toggleChip("#tgSub","sub");toggleChip("#tgDub","dub",applyVolume);toggleChip("#tgBlur","blur");toggleChip("#tgOrig","bilingual");
+$("#ratioBtn").onclick=function(){opts.ratio=opts.ratio==="auto"?"9:16":opts.ratio==="9:16"?"16:9":"auto";$("#ratioBtn").textContent="Khổ: "+(opts.ratio==="auto"?"Tự động":opts.ratio);applyRatio(vid.videoHeight>vid.videoWidth)};
+
+/* ---------- load video ---------- */
+function loadFile(f){
+  fileObj=f;audioBufs={};lastSpoken=-1;
+  vid.removeAttribute("crossorigin");vid.src=URL.createObjectURL(f);
+  $("#projName").value=f.name.replace(/\.[^.]+$/,"").slice(0,60);
+  setStep("prep","done",f.name+" · "+(f.size/1048576).toFixed(1)+" MB");
+  log("Đã nạp "+f.name);
+}
+var drop=$("#drop");
+drop.onclick=function(){$("#fileIn").click()};
+$("#fileIn").onchange=function(e){if(e.target.files[0])loadFile(e.target.files[0])};
+["dragover","dragenter"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over")})});
+["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over")})});
+drop.addEventListener("drop",function(e){var f=e.dataTransfer.files[0];if(f)loadFile(f)});
+$("#linkBtn").onclick=function(){
+  var u=$("#linkIn").value.trim();if(!u)return;
+  fileObj=null;audioBufs={};
+  if(/\.m3u8($|\?)/i.test(u)&&window.Hls&&Hls.isSupported()){var h=new Hls();h.loadSource(u);h.attachMedia(vid)}
+  else{vid.crossOrigin="anonymous";vid.src=u}
+  setStep("prep","done","Video từ link");
+  log("Đang mở link video… (xuất file cần link cho phép CORS, không được thì tải file về rồi thả vào)");
+};
+
+/* ---------- subtitle import / edit ---------- */
+function parseTime(s){var p=s.trim().replace(",",".").split(":").map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}
+function parseSubs(text){
+  var out=[],blocks=text.replace(/\r/g,"").split(/\n\n+/);
+  blocks.forEach(function(b){
+    var lines=b.split("\n").filter(function(l){return l.trim()}),ti=-1;
+    lines.forEach(function(l,j){if(l.indexOf("-->")>-1)ti=j});
+    if(ti<0)return;
+    var parts=lines[ti].split("-->");
+    out.push({start:parseTime(parts[0]),end:parseTime(parts[1]),orig:"",vi:lines.slice(ti+1).join(" ").replace(/<[^>]+>/g,"")});
+  });
+  return out;
+}
+$("#importSub").onclick=function(){$("#subIn").click()};
+$("#subIn").onchange=function(e){
+  var f=e.target.files[0];if(!f)return;
+  f.text().then(function(t){snapshot();cues=parseSubs(t);audioBufs={};sel=cues.length?0:-1;renderAll();log("Đã nhập "+cues.length+" câu phụ đề")});
+};
+$("#addCue").onclick=function(){snapshot();var t=vid.currentTime||0;cues.push({start:t,end:t+2.5,orig:"",vi:"Câu mới…"});cues.sort(function(a,b){return a.start-b.start});renderAll()};
+$("#clearCues").onclick=function(){snapshot();cues=[];audioBufs={};renderAll()};
+$("#undoBtn").onclick=function(){if(histStack.length){cues=JSON.parse(histStack.pop());audioBufs={};renderAll()}};
+$("#splitBtn").onclick=function(){var i=curCue(vid.currentTime);if(i<0){log("Đầu phát chưa nằm trong câu nào để tách.");return}snapshot();var c=cues[i],t=vid.currentTime;cues.splice(i,1,{start:c.start,end:t,orig:c.orig,vi:c.vi},{start:t,end:c.end,orig:"",vi:""});renderAll()};
+$("#mergeBtn").onclick=function(){if(sel<0||sel>=cues.length-1){log("Chọn 1 câu (không phải câu cuối) rồi gộp.");return}snapshot();cues[sel].end=cues[sel+1].end;cues[sel].vi=(cues[sel].vi+" "+cues[sel+1].vi).trim();cues.splice(sel+1,1);renderAll()};
+
+/* ---------- Gemini ---------- */
+function key(){return $("#apiKey").value.trim()}
+$("#keyBtn").onclick=function(){var d=$("#keyBox");d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"});$("#apiKey").focus()};
+function gemini(model,body){
+  return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
+    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key()},body:JSON.stringify(body)
+  }).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));return j})});
+}
+function gemText(j){try{return j.candidates[0].content.parts.map(function(p){return p.text||""}).join("")}catch(e){return""}}
+function fileB64(f){return f.arrayBuffer().then(function(buf){var bytes=new Uint8Array(buf),s="",CH=32768;for(var i=0;i<bytes.length;i+=CH)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));return btoa(s)})}
+var LANG={zh:"tiếng Trung",ja:"tiếng Nhật",ko:"tiếng Hàn",en:"tiếng Anh",vi:"tiếng Việt"};
+function geminiTranscribe(){
+  return fileB64(fileObj).then(function(b64){
+    var prompt="Bạn là biên dịch phim ngắn. Nghe thoại và đọc phụ đề "+LANG[$("#srcLang").value]+" trong video. Trả về DUY NHẤT một mảng JSON, mỗi phần tử {\"start\":giây bắt đầu,\"end\":giây kết thúc,\"orig\":\"câu gốc\",\"vi\":\"bản dịch tiếng Việt tự nhiên, đúng xưng hô phim tu tiên/phim ngắn, ngắn gọn để lồng tiếng kịp\"}. Không markdown, không giải thích.";
+    return gemini("gemini-2.5-flash",{contents:[{parts:[{inline_data:{mime_type:fileObj.type||"video/mp4",data:b64}},{text:prompt}]}],generationConfig:{temperature:0.2}});
+  }).then(function(j){
+    var t=gemText(j).replace(/```json|```/g,"").trim();
+    var a=t.indexOf("["),b=t.lastIndexOf("]");
+    var arr=JSON.parse(t.slice(a,b+1));
+    return arr.filter(function(c){return c.vi}).map(function(c){return{start:+c.start||0,end:Math.max(+c.end||0,(+c.start||0)+1),orig:c.orig||"",vi:c.vi}});
+  });
+}
+function geminiTranslate(list){
+  var prompt="Dịch các câu "+LANG[$("#srcLang").value]+" sau sang tiếng Việt tự nhiên, đúng xưng hô phim ngắn, ngắn gọn để lồng tiếng. Trả về DUY NHẤT mảng JSON các chuỗi theo đúng thứ tự, không markdown:\n"+JSON.stringify(list);
+  return gemini("gemini-2.5-flash",{contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.3}}).then(function(j){
+    var t=gemText(j).replace(/```json|```/g,"").trim();
+    return JSON.parse(t.slice(t.indexOf("["),t.lastIndexOf("]")+1));
+  });
+}
+function freeTranslate(text){
+  return fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text.slice(0,450))+"&langpair="+$("#srcLang").value+"|vi")
+    .then(function(r){return r.json()}).then(function(j){return (j.responseData&&j.responseData.translatedText)||text});
+}
+
+/* ---------- OCR fallback ---------- */
+function seekWait(t){return new Promise(function(res){var done=false;function h(){if(done)return;done=true;vid.removeEventListener("seeked",h);res()}vid.addEventListener("seeked",h);vid.currentTime=t;setTimeout(h,1800)})}
+function ocrScan(onp){
+  if(!window.Tesseract)throw new Error("Thư viện OCR chưa tải được");
+  var D=dur(),step=Math.max(1.2,D/45),times=[];
+  for(var t=0.4;t<D;t+=step)times.push(t);
+  var wasPaused=vid.paused,cur=vid.currentTime;vid.pause();
+  var canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),found=[];
+  var chain=Promise.resolve();
+  times.forEach(function(t,idx){
+    chain=chain.then(function(){
+      onp(idx/times.length);
+      return seekWait(t).then(function(){
+        var w=vid.videoWidth,h=vid.videoHeight;if(!w)return;
+        var cropY=Math.floor(h*0.72),cropH=h-cropY;
+        canvas.width=Math.min(960,w);canvas.height=Math.round(canvas.width*cropH/w);
+        ctx.drawImage(vid,0,cropY,w,cropH,0,0,canvas.width,canvas.height);
+        var lang=$("#srcLang").value==="ja"?"jpn":$("#srcLang").value==="ko"?"kor":$("#srcLang").value==="en"?"eng":"chi_sim";
+        return Tesseract.recognize(canvas,lang).then(function(r){
+          var txt=(r.data.text||"").replace(/\s+/g," ").trim();
+          if(txt.length>=2)found.push({t:t,text:txt});
+        }).catch(function(){});
+      });
+    });
+  });
+  return chain.then(function(){
+    vid.currentTime=cur;if(!wasPaused)vid.play();
+    var out=[];
+    found.forEach(function(f){
+      var last=out[out.length-1];
+      if(last&&similar(last.orig,f.text)){last.end=f.t+step}
+      else out.push({start:f.t,end:f.t+step,orig:f.text,vi:""});
+    });
+    return out;
+  });
+}
+function similar(a,b){a=a.replace(/\s/g,"");b=b.replace(/\s/g,"");if(a===b)return true;var same=0;for(var i=0;i<Math.min(a.length,b.length);i++)if(a[i]===b[i])same++;return same/Math.max(a.length,b.length)>0.72}
+
+/* ---------- TTS ---------- */
+var actx=null,dubNodes=[];
+function audioCtx(){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();return actx}
+function pcmBuffer(b64){
+  var bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  var n=Math.floor(bytes.length/2),ctx=audioCtx(),buf=ctx.createBuffer(1,n,24000),ch=buf.getChannelData(0),dv=new DataView(bytes.buffer);
+  for(var j=0;j<n;j++)ch[j]=dv.getInt16(j*2,true)/32768;
+  return buf;
+}
+function makeVoice(i){
+  if(!cues[i]||!cues[i].vi)return Promise.resolve(false);
+  if(!key()){speakCue(i);return Promise.resolve(false)}
+  return gemini("gemini-2.5-flash-preview-tts",{
+    contents:[{parts:[{text:"Đọc câu tiếng Việt sau tự nhiên như thuyết minh phim, tốc độ "+$("#rate").value+"x: "+cues[i].vi}]}],
+    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:$("#voiceSel").value}}}}
+  }).then(function(j){
+    var part=j.candidates[0].content.parts.filter(function(p){return p.inlineData})[0];
+    audioBufs[i]=pcmBuffer(part.inlineData.data);renderCues();return true;
+  });
+}
+function playBuf(i,delay,dest){
+  var ctx=audioCtx(),src=ctx.createBufferSource();src.buffer=audioBufs[i];
+  var g=ctx.createGain();g.gain.value=1;
+  src.connect(g);g.connect(dest||ctx.destination);
+  src.start(ctx.currentTime+(delay||0));dubNodes.push(src);
+  return src;
+}
+function stopDub(){dubNodes.forEach(function(n){try{n.stop()}catch(e){}});dubNodes=[]}
+function speakCue(i){
+  if(!window.speechSynthesis||!cues[i]||!cues[i].vi)return;
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(cues[i].vi);u.lang="vi-VN";u.rate=Number($("#rate").value);
+  var vs=speechSynthesis.getVoices().filter(function(v){return /^vi/i.test(v.lang)});
+  if(vs.length)u.voice=vs[0];
+  speechSynthesis.speak(u);
+}
+$("#testVoice").onclick=function(){
+  var demo={vi:"Đạo hữu xin dừng bước, hôm nay ta sẽ nghịch tập lật kèo!"};
+  if(key()){var old=cues[0];cues[0]=demo;makeVoice(0).then(function(ok){if(ok)playBuf(0,0);else speakCue(0);if(old)cues[0]=old;else cues.splice(0,1);renderAll()}).catch(function(e){log("Giọng AI lỗi: "+e.message);speakCue(0);if(old)cues[0]=old;else cues.splice(0,1);renderAll()})}
+  else{cues.unshift(demo);speakCue(0);cues.shift()}
+};
+
+/* ---------- AUTO PIPELINE ---------- */
+$("#autoBtn").onclick=function(){runAuto()};
+function runAuto(){
+  if(busy)return;
+  if(!vid.src){log("⚠ Thả video vào trước, rồi bấm Tự động hoá.");drop.scrollIntoView({behavior:"smooth"});return}
+  busy=true;$("#autoBtn").disabled=true;$("#autoBtn").textContent="⏳ AI đang làm…";
+  ["prep","stt","trans","tts","sub","exp"].forEach(function(s){setStep(s,"")});
+  setStep("prep","done");progress(0.05);
+  snapshot();audioBufs={};
+  var useGemini=key()&&fileObj&&fileObj.size<18*1048576;
+  setStep("stt","run",useGemini?"Gemini AI nghe thoại + đọc phụ đề…":"OCR quét chữ phụ đề trên hình…");
+  var p;
+  if(useGemini){
+    p=geminiTranscribe().then(function(list){cues=list;setStep("trans","done","Đã dịch "+list.length+" câu");return list});
+  }else{
+    if(key()&&fileObj&&fileObj.size>=18*1048576)log("Video trên 18MB: chuyển sang OCR trên máy (cắt ngắn dưới 18MB để AI nghe thoại trực tiếp).");
+    p=ocrScan(function(f){progress(0.05+f*0.4)}).then(function(list){
+      cues=list;setStep("stt","done","OCR đọc được "+list.length+" câu");
+      if(!list.length)throw new Error("OCR không đọc thấy chữ phụ đề. Thử video có phụ đề cháy rõ, hoặc dán khóa Gemini + file dưới 18MB để AI nghe thoại.");
+      setStep("trans","run","Đang dịch "+list.length+" câu…");
+      var origs=list.map(function(c){return c.orig});
+      var tp=key()?geminiTranslate(origs):origs.reduce(function(ch,o,i){return ch.then(function(acc){progress(0.45+0.2*i/origs.length);return freeTranslate(o).then(function(v){acc.push(v);return acc})})},Promise.resolve([]));
+      return tp.then(function(vis){vis.forEach(function(v,i){if(cues[i])cues[i].vi=v});setStep("trans","done","Đã dịch "+vis.length+" câu");return cues});
+    });
+  }
+  p.then(function(list){
+    if(useGemini)setStep("stt","done","AI chép được "+list.length+" câu");
+    sel=list.length?0:-1;renderAll();progress(0.68);
+    setStep("tts","run",key()?"Tạo giọng "+$("#voiceSel").value+" cho "+list.length+" câu…":"Giọng đọc của máy khi phát");
+    if(!key()){setStep("tts","done","Giọng máy (dán khóa Gemini để trộn giọng vào file)");return}
+    var chain=Promise.resolve(),done=0;
+    list.forEach(function(c,i){chain=chain.then(function(){return makeVoice(i).catch(function(e){log("Câu "+(i+1)+" tạo giọng lỗi: "+e.message)}).then(function(){done++;progress(0.68+0.2*done/list.length);setStep("tts","run","Đã tạo giọng "+done+"/"+list.length+" câu")})})});
+    return chain.then(function(){setStep("tts","done","Xong giọng lồng tiếng")});
+  }).then(function(){
+    opts.sub=true;opts.blur=true;opts.dub=true;
+    ["#tgSub","#tgBlur","#tgDub"].forEach(function(id){$(id).classList.add("on")});
+    applyVolume();setStep("sub","done","Phụ đề Việt + che chữ gốc đã bật");renderAll();progress(0.9);
+    log("✓ AI làm xong "+cues.length+" câu. Bấm Phát để xem thử.");
+    if($("#autoExport").checked){setStep("exp","run","Đang xuất video…");return exportVideo().then(function(){setStep("exp","done","Đã xuất, bấm tải ở mục Xuất")})}
+    setStep("exp","","Bấm Xuất video khi sẵn sàng");
+  }).catch(function(e){
+    log("⚠ "+e.message);
+    ["stt","trans","tts","exp"].forEach(function(s){var li=document.querySelector('[data-s="'+s+'"]');if(li.classList.contains("run"))setStep(s,"err",e.message.slice(0,90))});
+  }).then(function(){
+    busy=false;$("#autoBtn").disabled=false;$("#autoBtn").textContent="✨ TỰ ĐỘNG HOÁ BẰNG AI";progress(null);renderAll();
+  });
+}
+
+/* ---------- EXPORT ---------- */
+var mediaSrc=null;
+function exportVideo(){
+  if(exporting)return Promise.resolve();
+  if(!vid.src){log("Chưa có video để xuất.");return Promise.resolve()}
+  exporting=true;vid.pause();stopDub();
+  var vert=$("#screen").classList.contains("vert");
+  var W=vert?720:1280,H=vert?1280:720;
+  var canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+  var ctx=canvas.getContext("2d");
+  var stream=canvas.captureStream(30);
+  var dest=null;
+  try{
+    var ac=audioCtx();
+    if(!mediaSrc){mediaSrc=ac.createMediaElementSource(vid)}
+    dest=ac.createMediaStreamDestination();
+    var g=ac.createGain();g.gain.value=opts.dub?Number($("#bgm").value)/100:1;
+    mediaSrc.disconnect();mediaSrc.connect(g);g.connect(ac.destination);g.connect(dest);
+    dest.stream.getAudioTracks().forEach(function(t){stream.addTrack(t)});
+    window.__expGain=g;window.__expDest=dest;
+  }catch(e){log("Không trộn được tiếng gốc ("+e.message+"), xuất hình + giọng lồng tiếng.")}
+  var mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].filter(function(m){return window.MediaRecorder&&MediaRecorder.isTypeSupported(m)})[0];
+  if(!mime){exporting=false;log("Trình duyệt này không hỗ trợ ghi video. Dùng Chrome/Safari mới nhất.");return Promise.resolve()}
+  var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000}),chunks=[];
+  rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
+  var D=dur();
+  return new Promise(function(resolve){
+    rec.onstop=function(){
+      exporting=false;progress(null);
+      var blob=new Blob(chunks,{type:"video/webm"}),url=URL.createObjectURL(blob);
+      var row=$("#dlRow");row.style.display="flex";row.innerHTML="";
+      var a=document.createElement("a");a.href=url;a.download=($("#projName").value||"capcap")+"-long-tieng.webm";a.textContent="⬇ Tải video ("+(blob.size/1048576).toFixed(1)+" MB)";
+      row.appendChild(a);
+      log("✓ Xuất xong "+(blob.size/1048576).toFixed(1)+" MB — bấm nút tải ở mục Xuất.");
+      document.querySelector('[data-tab="out"]').click();
+      resolve();
+    };
+    function draw(){
+      if(!exporting)return;
+      ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+      var vw=vid.videoWidth||W,vh=vid.videoHeight||H;
+      var sc=Math.min(W/vw,H/vh)*style.zoom,dw=vw*sc,dh=vh*sc;
+      ctx.save();
+      ctx.filter="brightness("+style.bright+"%) contrast("+style.contrast+"%) saturate("+style.sat+"%)";
+      if(style.flip){ctx.translate(W,0);ctx.scale(-1,1)}
+      try{ctx.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh)}catch(e){}
+      ctx.restore();
+      if(opts.blur){
+        var bh=H*0.12,by=H-bh-H*style.blurBottom/100;
+        ctx.save();ctx.filter="blur(18px)";
+        try{ctx.drawImage(canvas,W*0.04,by,W*0.92,bh,W*0.04,by,W*0.92,bh)}catch(e){}
+        ctx.restore();ctx.fillStyle="rgba(8,12,22,.45)";ctx.fillRect(W*0.04,by,W*0.92,bh);
+      }
+      var t=vid.currentTime,i=curCue(t),txt="";
+      if(opts.sub&&i>=0)txt=cues[i].vi||"";
+      if($("#hookOn").checked&&t<3.5&&$("#hookText").value)txt=$("#hookText").value+(txt?"\n"+txt:"");
+      if(txt){
+        var fs=Math.round(style.size*(W/720)*1.15);
+        ctx.font="800 "+fs+"px 'Be Vietnam Pro',sans-serif";ctx.textAlign="center";
+        var lines=wrap(ctx,txt,W*0.88),lh=fs*1.35,y=H-H*style.pos/100-(lines.length-1)*lh;
+        lines.forEach(function(line){
+          if(style.bg){var w=ctx.measureText(line).width;ctx.fillStyle="rgba(0,0,0,.62)";roundRect(ctx,(W-w)/2-12,y-fs*0.85,w+24,fs*1.25,9);ctx.fill()}
+          ctx.fillStyle=style.color;ctx.shadowColor="#000";ctx.shadowBlur=6;ctx.fillText(line,W/2,y);ctx.shadowBlur=0;y+=lh;
+        });
+      }
+      progress(Math.min(1,t/D));
+      if(t<D-0.05&&!vid.ended)requestAnimationFrame(draw);
+    }
+    vid.currentTime=0;
+    setTimeout(function(){
+      rec.start(500);vid.play();draw();
+      if(opts.dub&&dest){cues.forEach(function(c,i){if(audioBufs[i])playBuf(i,Math.max(0,c.start-vid.currentTime),dest)})}
+      var iv=setInterval(function(){
+        if(vid.ended||vid.currentTime>=D-0.1){clearInterval(iv);setTimeout(function(){if(rec.state!=="inactive")rec.stop();vid.pause()},350)}
+      },300);
+    },250);
+  });
+}
+function wrap(ctx,text,maxW){
+  var out=[];
+  text.split("\n").forEach(function(par){
+    var words=par.split(/\s+/),line="";
+    words.forEach(function(w){var test=line?line+" "+w:w;if(ctx.measureText(test).width>maxW&&line){out.push(line);line=w}else line=test});
+    if(line)out.push(line);
+  });
+  return out;
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+$("#exportBtn").onclick=function(){setStep("exp","run","Đang xuất…");exportVideo().then(function(){setStep("exp","done","Đã xuất xong")})};
+$("#exportTop").onclick=function(){document.querySelector('[data-tab="out"]').click();$("#exportBtn").click()};
+function download(name,text,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;a.click()}
+$("#srtBtn").onclick=function(){download(($("#projName").value||"phu-de")+".srt",cues.map(function(c,i){return (i+1)+"\n"+fmtMs(c.start)+" --> "+fmtMs(c.end)+"\n"+(c.vi||"")+"\n"}).join("\n"),"text/plain")};
+$("#vttBtn").onclick=function(){download(($("#projName").value||"phu-de")+".vtt","WEBVTT\n\n"+cues.map(function(c){return fmtMs(c.start).replace(",",".")+" --> "+fmtMs(c.end).replace(",",".")+"\n"+(c.vi||"")+"\n"}).join("\n"),"text/vtt")};
+$("#txtBtn").onclick=function(){download(($("#projName").value||"kich-ban")+".txt",cues.map(function(c,i){return "#"+(i+1)+" ["+fmt(c.start)+"-"+fmt(c.end)+"]\nGốc: "+(c.orig||"")+"\nViệt: "+(c.vi||"")}).join("\n\n"),"text/plain")};
+
+/* ---------- inspector wiring ---------- */
+$$(".tabs button").forEach(function(b){b.onclick=function(){$$(".tabs button").forEach(function(x){x.classList.toggle("on",x===b)});$$("[data-pane]").forEach(function(p){p.hidden=p.dataset.pane!==b.dataset.tab})}});
+function bindRange(id,valId,fmtFn,apply){$(id).addEventListener("input",function(e){var v=Number(e.target.value);$(valId).textContent=fmtFn(v);apply(v);updateOverlay()})}
+bindRange("#rate","#rateVal",function(v){return v.toFixed(2)+"×"},function(){});
+bindRange("#bgm","#bgmVal",function(v){return v+"%"},function(){applyVolume()});
+bindRange("#fontSize","#fsVal",function(v){return v},function(v){style.size=v});
+bindRange("#subPos","#posVal",function(v){return v+"%"},function(v){style.pos=v});
+bindRange("#blurPos","#blurVal",function(v){return v+"–"+(v+12)+"%"},function(v){style.blurBottom=v});
+bindRange("#zoom","#zoomVal",function(v){return v.toFixed(2).replace(/0$/,"")+"×"},function(v){style.zoom=v;applyFilter()});
+bindRange("#bright","#briVal",function(v){return v+"%"},function(v){style.bright=v;applyFilter()});
+bindRange("#contrast","#conVal",function(v){return v+"%"},function(v){style.contrast=v;applyFilter()});
+bindRange("#sat","#satVal",function(v){return v+"%"},function(v){style.sat=v;applyFilter()});
+function applyFilter(){vid.style.filter="brightness("+style.bright+"%) contrast("+style.contrast+"%) saturate("+style.sat+"%)";vid.style.transform="scale("+style.zoom+")"+(style.flip?" scaleX(-1)":"")}
+$("#flip").onchange=function(e){style.flip=e.target.checked;applyFilter()};
+$("#subBg").onchange=function(e){style.bg=e.target.checked;updateOverlay()};
+$("#hookOn").onchange=updateOverlay;$("#hookText").addEventListener("input",updateOverlay);
+$$(".preset").forEach(function(b){b.onclick=function(){
+  $$(".preset").forEach(function(x){x.classList.toggle("on",x===b)});
+  if(b.dataset.preset==="classic"){style.color="#ffffff";style.size=26;style.bg=true}
+  if(b.dataset.preset==="yellow"){style.color="#fde047";style.size=28;style.bg=false}
+  if(b.dataset.preset==="tiktok"){style.color="#5eead4";style.size=32;style.bg=true}
+  $("#fontSize").value=style.size;$("#fsVal").textContent=style.size;$("#subBg").checked=style.bg;
+  $$("#swatches .sw").forEach(function(s){s.classList.toggle("on",s.dataset.c===style.color)});
+  updateOverlay();
+}});
+$$("#swatches .sw").forEach(function(s){s.onclick=function(){style.color=s.dataset.c;$$("#swatches .sw").forEach(function(x){x.classList.toggle("on",x===s)});updateOverlay()}});
+$("#projName").addEventListener("input",renderTimeline);
+window.addEventListener("resize",updateOverlay);
+
+/* sample starter cues so the editor is alive before first import */
+cues=[
+ {start:0,end:3,orig:"道友请留步",vi:"Đạo hữu xin dừng bước"},
+ {start:3,end:6.5,orig:"今日我必逆天改命",vi:"Hôm nay ta nhất định nghịch thiên cải mệnh"},
+ {start:6.5,end:10,orig:"一个都不要放过",vi:"Một kẻ cũng không tha"}
+];
+sel=0;renderAll();applyFilter();
+log("Sẵn sàng. Thả video vào rồi bấm Tự động hoá bằng AI.");
+</script>
+</body>
+</html>
